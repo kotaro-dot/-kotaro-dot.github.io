@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f3a4a">
+<title>会話日記</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#fffdf9; --ink:#2b2b2b; --sub:#7a746b; --line:#e4ddd2;
+    --accent:#2f3a4a; --accent2:#c9822b; --dot:#c9822b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;}
+  header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;
+    padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:10px}
+  header h1{font-size:18px;margin:0;flex:1;letter-spacing:.1em}
+  header button{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;
+    padding:6px 10px;font-size:14px;font-family:inherit}
+  main{max-width:680px;margin:0 auto;padding:12px 14px 110px}
+  .search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:16px;background:var(--card);font-family:inherit}
+  /* calendar */
+  .cal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:12px 0}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .cal-head span{font-size:16px;font-weight:bold}
+  .cal-head button{background:none;border:none;font-size:22px;color:var(--accent);padding:4px 12px}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+  .grid .w{font-size:11px;color:var(--sub);padding:4px 0}
+  .grid .d{position:relative;padding:8px 0 12px;font-size:14px;border-radius:8px}
+  .grid .d.has{font-weight:bold;cursor:pointer}
+  .grid .d.has::after{content:"";position:absolute;left:50%;bottom:4px;width:6px;height:6px;margin-left:-3px;
+    border-radius:50%;background:var(--dot)}
+  .grid .d.today{outline:1px solid var(--accent2)}
+  .grid .d.sun{color:#b5493b}.grid .d.sat{color:#3b5fb5}
+  /* list */
+  .month{margin:18px 4px 6px;font-size:13px;color:var(--sub);letter-spacing:.1em}
+  .entry{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:8px 0;cursor:pointer}
+  .entry .date{font-size:13px;color:var(--accent2);font-weight:bold}
+  .entry .title{font-size:16px;margin:4px 0 6px}
+  .entry .pre{font-size:13px;color:var(--sub);line-height:1.6;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .empty{text-align:center;color:var(--sub);padding:40px 10px;line-height:1.9}
+  .fab{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:58px;height:58px;border-radius:50%;
+    background:var(--accent2);color:#fff;border:none;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  /* sheets */
+  .sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;display:none}
+  .sheet.open{display:block}
+  .sheet .bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);
+    padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;display:flex;gap:8px;align-items:center}
+  .sheet .bar .sp{flex:1}
+  .btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font-size:15px;font-family:inherit;color:var(--ink)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.danger{color:#b5493b}
+  .read{max-width:680px;margin:0 auto;padding:20px 20px 60px}
+  .read .date{color:var(--accent2);font-weight:bold}
+  .read h2{font-size:20px;margin:6px 0 18px;line-height:1.5}
+  .read .body{font-size:16px;line-height:2;white-space:pre-wrap;word-break:break-word}
+  .form{max-width:680px;margin:0 auto;padding:16px}
+  .form label{display:block;font-size:13px;color:var(--sub);margin:14px 0 4px}
+  .form input,.form textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:16px;background:var(--card);font-family:inherit;color:var(--ink)}
+  .form textarea{min-height:50vh;line-height:1.8}
+  .note{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.6}
+  .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#333;color:#fff;
+    padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;z-index:50;pointer-events:none}
+  .toast.show{opacity:.92}
+  .menu{max-width:680px;margin:0 auto;padding:16px}
+  .menu .btn{display:block;width:100%;margin:10px 0;text-align:left;padding:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>会話日記</h1>
+  <button id="menuBtn">⋯</button>
+</header>
+
+<main>
+  <input class="search" id="search" type="search" placeholder="日記を検索">
+  <div class="cal" id="cal"></div>
+  <div id="list"></div>
+</main>
+<button class="fab" id="addBtn" aria-label="日記を追加">＋</button>
+
+<!-- 読む -->
+<div class="sheet" id="readSheet">
+  <div class="bar">
+    <button class="btn" data-close>← 戻る</button><span class="sp"></span>
+    <button class="btn" id="editBtn">編集</button>
+  </div>
+  <div class="read">
+    <div class="date" id="rDate"></div>
+    <h2 id="rTitle"></h2>
+    <div class="body" id="rBody"></div>
+  </div>
+</div>
+
+<!-- 追加・編集 -->
+<div class="sheet" id="editSheet">
+  <div class="bar">
+    <button class="btn" data-close>キャンセル</button><span class="sp"></span>
+    <button class="btn danger" id="delBtn">削除</button>
+    <button class="btn primary" id="saveBtn">保存</button>
+  </div>
+  <div class="form">
+    <label>日付</label>
+    <input type="date" id="fDate">
+    <div class="note" id="dateNote"></div>
+    <label>タイトル</label>
+    <input type="text" id="fTitle" placeholder="（空欄なら日付をタイトルにします）">
+    <label>本文</label>
+    <textarea id="fBody" placeholder="ChatGPTが書いた日記をここに貼り付け"></textarea>
+  </div>
+</div>
+
+<!-- メニュー -->
+<div class="sheet" id="menuSheet">
+  <div class="bar"><button class="btn" data-close>← 戻る</button></div>
+  <div class="menu">
+    <button class="btn" id="exportBtn">バックアップを保存（JSONファイル）</button>
+    <button class="btn" id="importBtn">バックアップから復元</button>
+    <input type="file" id="importFile" accept="application/json" hidden>
+    <p class="note">日記はこのスマホのブラウザ内にだけ保存されています。ときどきバックアップを保存しておくと安心です。</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'convDiary.v1';
+let entries = load();
+let viewMonth = new Date(); viewMonth.setDate(1);
+let currentId = null;      // 開いている日記
+let editingId = null;      // 編集中の日記（新規はnull）
+
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ return []; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(entries)); }catch(e){ toast('保存に失敗しました'); } }
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const WEEK = ['日','月','火','水','木','金','土'];
+function jpDate(s){ const [y,m,d]=s.split('-').map(Number); const w=WEEK[new Date(y,m-1,d).getDay()]; return `${y}年${m}月${d}日（${w}）`; }
+function esc(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2000); }
+
+/* 本文から日付を推測する（例: 2026年12月3日 / 12月3日 / 2026/12/3 / 2026-12-03） */
+function guessDate(text){
+  const now = new Date();
+  let m = text.match(/(\d{4})\s*[年\/\-.]\s*(\d{1,2})\s*[月\/\-.]\s*(\d{1,2})/);
+  if(m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  m = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+  if(m){
+    let y = now.getFullYear();
+    const cand = new Date(y, m[1]-1, m[2]);
+    if(cand - now > 7*86400000) y--;           // 1月に12月の日記を貼った場合など
+    return `${y}-${pad(m[1])}-${pad(m[2])}`;
+  }
+  return null;
+}
+/* 本文の1行目がタイトルらしければ分ける */
+function splitTitle(text){
+  const lines = text.replace(/\r/g,'').split('\n');
+  const first = lines[0].replace(/^#+\s*/,'').replace(/\*\*/g,'').trim();
+  if(first && first.length <= 40 && lines.length > 1){
+    return { title:first, body:lines.slice(1).join('\n').replace(/^\n+/,'') };
+  }
+  return { title:'', body:text };
+}
+
+/* ---------- 一覧とカレンダー ---------- */
+function render(){
+  const q = $('search').value.trim();
+  const sorted = [...entries].sort((a,b)=> b.date.localeCompare(a.date) || b.created - a.created);
+  const shown = q ? sorted.filter(e => (e.title+'\n'+e.body).includes(q)) : sorted;
+  const list = $('list');
+  if(!entries.length){
+    list.innerHTML = `<div class="empty">まだ日記がありません。<br>右下の「＋」から貼り付けるか、<br>ChatGPTの共有ボタンからこのアプリを選んでください。</div>`;
+  }else if(!shown.length){
+    list.innerHTML = `<div class="empty">「${esc(q)}」を含む日記は見つかりませんでした。</div>`;
+  }else{
+    let html='', lastMonth='';
+    for(const e of shown){
+      const mo = e.date.slice(0,7);
+      if(mo!==lastMonth){ const [y,m]=mo.split('-'); html+=`<div class="month">${y}年${Number(m)}月</div>`; lastMonth=mo; }
+      html += `<div class="entry" data-id="${e.id}">
+        <div class="date">${jpDate(e.date)}</div>
+        <div class="title">${esc(e.title || jpDate(e.date))}</div>
+        <div class="pre">${esc(e.body.slice(0,200))}</div></div>`;
+    }
+    list.innerHTML = html;
+  }
+  renderCal();
+}
+function renderCal(){
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  const has = new Set(entries.map(e=>e.date));
+  const first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate();
+  const today = ymd(new Date());
+  let g = WEEK.map(w=>`<div class="w">${w}</div>`).join('');
+  for(let i=0;i<first;i++) g+='<div></div>';
+  for(let d=1; d<=days; d++){
+    const s = `${y}-${pad(m+1)}-${pad(d)}`, dow = (first+d-1)%7;
+    const cls = ['d', has.has(s)?'has':'', s===today?'today':'', dow===0?'sun':'', dow===6?'sat':''].join(' ');
+    g += `<div class="${cls}" data-date="${s}">${d}</div>`;
+  }
+  $('cal').innerHTML = `<div class="cal-head"><button id="prevM">‹</button><span>${y}年${m+1}月</span><button id="nextM">›</button></div><div class="grid">${g}</div>`;
+  $('prevM').onclick = ()=>{ viewMonth.setMonth(viewMonth.getMonth()-1); renderCal(); };
+  $('nextM').onclick = ()=>{ viewMonth.setMonth(viewMonth.getMonth()+1); renderCal(); };
+}
+
+/* ---------- 画面の開閉 ---------- */
+function open(id){ $(id).classList.add('open'); history.pushState({sheet:id},''); }
+function closeAll(){ document.querySelectorAll('.sheet.open').forEach(s=>s.classList.remove('open')); }
+window.addEventListener('popstate', ()=>{
+  const opened=[...document.querySelectorAll('.sheet.open')];
+  if(opened.length) opened[opened.length-1].classList.remove('open');
+});
+document.querySelectorAll('[data-close]').forEach(b=> b.onclick = ()=> history.back());
+
+function openRead(id){
+  const e = entries.find(x=>x.id===id); if(!e) return;
+  currentId = id;
+  $('rDate').textContent = jpDate(e.date);
+  $('rTitle').textContent = e.title || jpDate(e.date);
+  $('rBody').textContent = e.body;
+  open('readSheet');
+}
+function openEdit(entry, prefillText){
+  editingId = entry ? entry.id : null;
+  $('delBtn').style.display = entry ? '' : 'none';
+  $('dateNote').textContent = '';
+  if(entry){
+    $('fDate').value = entry.date; $('fTitle').value = entry.title; $('fBody').value = entry.body;
+  }else{
+    const text = prefillText || '';
+    const g = guessDate(text);
+    const y = new Date(); y.setDate(y.getDate()-1);
+    $('fDate').value = g || ymd(y);
+    $('dateNote').textContent = text ? (g ? '本文から日付を読み取りました。違っていたら直してください。' : '日付が見つからなかったので昨日にしています。') : '';
+    const st = splitTitle(text);
+    $('fTitle').value = st.title; $('fBody').value = st.body;
+  }
+  open('editSheet');
+}
+
+$('list').onclick = ev => { const c = ev.target.closest('.entry'); if(c) openRead(c.dataset.id); };
+$('cal').addEventListener('click', ev => {
+  const d = ev.target.closest('.d.has'); if(!d) return;
+  const e = entries.filter(x=>x.date===d.dataset.date).sort((a,b)=>b.created-a.created)[0];
+  if(e) openRead(e.id);
+});
+$('search').oninput = render;
+$('addBtn').onclick = ()=> openEdit(null, '');
+$('editBtn').onclick = ()=> { const e = entries.find(x=>x.id===currentId); $('readSheet').classList.remove('open'); history.replaceState({},''); openEdit(e); };
+$('menuBtn').onclick = ()=> open('menuSheet');
+
+$('saveBtn').onclick = ()=>{
+  const date = $('fDate').value, body = $('fBody').value.trim(), title = $('fTitle').value.trim();
+  if(!date){ toast('日付を入れてください'); return; }
+  if(!body){ toast('本文が空です'); return; }
+  if(editingId){
+    Object.assign(entries.find(x=>x.id===editingId), {date,title,body});
+  }else{
+    const same = entries.find(x=>x.date===date);
+    if(same && !confirm(`${jpDate(date)}の日記はすでにあります。もう1件追加しますか？`)) return;
+    entries.push({ id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), date, title, body, created: Date.now() });
+  }
+  save(); history.back(); render(); toast('保存しました');
+  const [y,m] = date.split('-').map(Number); viewMonth = new Date(y,m-1,1); renderCal();
+};
+$('delBtn').onclick = ()=>{
+  if(!confirm('この日記を削除しますか？元に戻せません。')) return;
+  entries = entries.filter(x=>x.id!==editingId); save(); closeAll(); history.go(-2); render(); toast('削除しました');
+};
+
+/* ---------- バックアップ ---------- */
+$('exportBtn').onclick = ()=>{
+  const blob = new Blob([JSON.stringify(entries,null,2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `会話日記_${ymd(new Date())}.json`; a.click();
+};
+$('importBtn').onclick = ()=> $('importFile').click();
+$('importFile').onchange = async ev => {
+  const f = ev.target.files[0]; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    if(!Array.isArray(data)) throw 0;
+    const ids = new Set(entries.map(e=>e.id)); let n=0;
+    for(const e of data){ if(e && e.id && e.date && !ids.has(e.id)){ entries.push(e); n++; } }
+    save(); render(); toast(`${n}件を復元しました`);
+  }catch(e){ toast('ファイルを読み込めませんでした'); }
+  ev.target.value='';
+};
+
+/* ---------- 共有ボタンから届いたとき ---------- */
+(function handleShare(){
+  const p = new URLSearchParams(location.search);
+  const text = [p.get('title'), p.get('text'), p.get('url')].filter(Boolean).join('\n').trim();
+  if(text){
+    history.replaceState({}, '', location.pathname);
+    openEdit(null, text);
+  }
+})();
+
+render();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
