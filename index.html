@@ -472,6 +472,269 @@ button.ghost{border:1.5px solid var(--line);border-radius:999px;background:var(-
 /* 日付詳細 */
 .day-detail-title{font-family:var(--f-num);font-style:italic;font-weight:800;font-size:42px;color:var(--ink);line-height:1}
 
+/* =====================================================================
+   デザイン v2（2026-12）: 見た目だけを上書きするレイヤー。ロジックは変更なし
+   ===================================================================== */
+:root{
+  --surface-3:#e7eef8; --line-strong:#c9d6e6;
+  --via:#f08a24; --goal:#112038;
+  --r:8px; --r-s:5px;
+  --cut-s:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
+  --v2-shadow:0 1px 2px rgba(17,32,56,.04),0 6px 18px -14px rgba(17,32,56,.22);
+  --nav-h:80px;
+}
+body{background:radial-gradient(120% 30% at 100% 0,rgba(11,159,212,.07),transparent 60%),var(--bg)}
+.wrap{background:transparent}
+.content{padding:0 18px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num,.v2-big,.v2-kicker-num{font-variant-numeric:tabular-nums}
+
+/* ---- 見出しまわり ---- */
+.v2-top{display:flex;align-items:center;gap:10px;min-height:44px;margin:4px 0 14px}
+.v2-top .backlink{margin:0;height:44px;padding:0 16px 0 6px;font-size:14px}
+.v2-top .backlink::before{width:32px;height:32px;font-size:21px}
+.v2-steps{display:flex;gap:2px;list-style:none;margin:0 0 0 auto;padding:3px;border-radius:999px;background:var(--surface-3)}
+.v2-steps li{display:flex;align-items:center;gap:5px;height:30px;padding:0 9px 0 4px;border-radius:999px;font-size:11px;font-weight:700;color:var(--ink-soft)}
+.v2-steps b{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface);font:italic 800 13px var(--f-num);color:var(--ink-soft)}
+.v2-steps li.done b{background:rgba(11,92,255,.14);color:var(--accent-deep)}
+.v2-steps li[aria-current]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(17,32,56,.12)}
+.v2-steps li[aria-current] b{background:var(--accent);color:#fff}
+.v2-kicker{display:flex;align-items:baseline;gap:10px}
+.v2-kicker-num{font:italic 800 40px/.8 var(--f-num);color:var(--accent)}
+.v2-kicker-label{font:700 11px var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+.v2-title{margin:8px 0 0;font-size:28px;font-weight:700;line-height:1.2;letter-spacing:-.01em;color:var(--ink)}
+.v2-lead{margin:6px 0 0;font-size:13px;line-height:1.65;color:var(--ink-soft)}
+.section{margin-top:26px}
+.section-head h3::before,.card h2::before{width:11px;height:15px}
+.v2-opt{font-weight:500;font-size:11px;color:var(--ink-soft)}
+.hint{margin:10px 2px 0;line-height:1.65}
+
+/* ---- カード ---- */
+.v2-card,.card{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--v2-shadow)}
+.v2-card{padding:16px}
+.v2-mapcard{padding:8px}
+
+/* ---- 2択 ---- */
+.mode-selector{gap:4px;padding:4px;background:var(--surface-3)}
+.mode-selector button{min-height:44px;padding:10px 8px;border-radius:var(--r-s)}
+.mode-selector button.active{clip-path:var(--cut-s)}
+.v2-seg-light button.active{background:var(--surface);color:var(--ink);clip-path:none;box-shadow:0 1px 3px rgba(17,32,56,.15)}
+
+/* ---- 地点（1 スタート → 2 経由地 → 3 ゴール） ---- */
+.v2-points{padding:4px 16px 16px}
+.pt-step{position:relative;margin:0;padding:14px 0 0 44px}
+.pt-step{border-top:1px dashed var(--line);margin-top:14px}
+#geoLoopBlock,#geoTwoBlock{border-top:none;margin-top:0}
+.pt-step:not(.pt-last)::before{left:14px;top:48px;bottom:-14px;width:2px;background:repeating-linear-gradient(var(--line-strong) 0 4px,transparent 4px 8px)}
+.pt-badge{position:absolute;left:0;top:14px;width:30px;height:30px;margin:0;font:italic 800 16px var(--f-num);box-shadow:0 0 0 4px var(--surface)}
+.pt-badge.pt-via{background:var(--via);color:var(--ink)}
+.pt-badge.pt-goal{background:var(--goal)}
+.pt-head{margin:0;min-height:30px;padding-top:3px}
+.pt-label{font-size:15px}
+.pt-label small{color:var(--ink-soft);border:none;background:var(--surface-3);font-size:10px;padding:2px 8px}
+.v2-search{display:flex;align-items:center;gap:6px;margin-top:10px;padding:4px 4px 4px 12px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface-2);transition:border-color .15s,background .15s}
+.v2-search:focus-within{border-color:var(--accent);background:var(--surface)}
+.v2-search input[type=text]{flex:1;min-width:0;height:40px;margin:0;padding:0;border:none;background:transparent;font:15px var(--f-jp);color:var(--ink)}
+.v2-search input[type=text]:focus{outline:none}
+.v2-search input::placeholder{color:#7d8aa0}
+.v2-go{flex:none;height:40px;padding:0 14px;border:none;border-radius:var(--r-s);background:var(--accent);color:#fff;font:700 13px var(--f-jp);white-space:nowrap}
+.v2-go:disabled{opacity:.6}
+.v2-loc{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:10px;border:1.5px solid var(--accent);border-radius:var(--r);background:transparent;color:var(--accent);font:700 14px var(--f-jp)}
+.v2-loc:active{background:rgba(11,92,255,.08)}
+.v2-picked{display:flex;align-items:center;gap:8px;margin-top:8px;padding:9px 10px;border-radius:var(--r-s);background:rgba(11,92,255,.06);font-size:13px;font-weight:700;color:var(--ink)}
+.v2-picked[hidden]{display:none}
+.v2-picked::before{content:"✓";flex:none;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;line-height:18px;text-align:center}
+.v2-picked--via{background:rgba(240,138,36,.12)}
+.v2-picked--via::before{background:var(--via);color:var(--ink)}
+.v2-picked--goal{background:rgba(17,32,56,.06)}
+.v2-picked--goal::before{background:var(--goal)}
+.v2-picked span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2-clear{display:block;margin:6px 0 0 auto;height:36px;padding:0 12px;border:none;border-radius:var(--r-s);background:transparent;color:var(--ink-soft);font:700 12px var(--f-jp)}
+.v2-clear[hidden]{display:none}
+.v2-clear:active{background:rgba(17,32,56,.06)}
+#geoLoopResults,#geoStartResults,#geoGoalResults,#geoViaResults{box-shadow:var(--v2-shadow)}
+.resultitem{min-height:44px}
+
+/* ---- 地点確認の地図 ---- */
+#mapConfirm{height:250px;margin:0;border:none;border-radius:var(--r);z-index:0}
+.confirm-map-box{border-radius:var(--r);overflow:hidden;isolation:isolate}
+.map-fullscreen-btn{width:44px;height:44px;top:10px;right:10px;border-radius:12px;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(17,32,56,.2)}
+.v2-tap-target{position:absolute;left:10px;right:10px;bottom:24px;z-index:600;display:flex;align-items:center;gap:8px;padding:4px;border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 2px 10px rgba(17,32,56,.2)}
+.v2-tap-target > small{flex:none;font-size:11px;font-weight:700;color:var(--ink-soft)}
+.v2-tap-target .mode-selector{flex:1;padding:3px}
+.v2-tap-target .mode-selector button{min-height:36px;padding:4px 6px;font-size:12px;display:flex;align-items:center;justify-content:center;gap:6px}
+.confirm-map-wrap.fullscreen .v2-tap-target{bottom:calc(env(safe-area-inset-bottom,0px) + 32px);left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px))}
+.confirm-map-wrap.fullscreen #tapTargetSelector{position:static;box-shadow:none;background:var(--surface-3)}
+.confirm-map-wrap.fullscreen .confirm-map-box{border-radius:0}
+.v2-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(17,32,56,.2)}
+.v2-dot--start{background:var(--accent)} .v2-dot--via{background:var(--via)} .v2-dot--goal{background:var(--goal)}
+.v2-legend{display:flex;flex-direction:column;gap:6px;padding:10px 8px 6px}
+.v2-legend:empty{display:none}
+.v2-legend div{display:flex;align-items:center;gap:10px;font-size:13px}
+.v2-legend b{flex:none;width:84px;font-size:11px;color:var(--ink-soft)}
+.v2-legend span:last-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.v2-legend .empty{color:#7d8aa0;font-weight:500!important}
+.v2-pin{background:none!important;border:none!important}
+
+/* ---- 決定ボタン（画面下に固定） ---- */
+.v2-dock{position:sticky;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));z-index:50;margin:24px -18px 0;padding:14px 18px 6px;background:linear-gradient(rgba(238,242,247,0),var(--bg) 40%)}
+.v2-dock button.primary{margin-top:0;min-height:56px}
+button.primary{background:linear-gradient(180deg,#2b73ff,var(--accent))}
+button.primary:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--accent),inset 0 0 0 4px #fff}
+button.primary.tracking{background:var(--ink)}
+
+/* ---- STEP2 ---- */
+.v2-course{display:flex;align-items:flex-start;gap:12px;margin-top:20px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--v2-shadow)}
+.v2-course-txt{flex:1;min-width:0}
+.v2-tag{font:700 10px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+#locationSummaryText{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+#locationSummaryText li{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:700}
+#locationSummaryText li span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2-pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);font:700 13px var(--f-jp);color:var(--ink);cursor:pointer;flex:none}
+.v2-pill--accent{color:var(--accent)}
+.v2-stepper{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--v2-shadow)}
+.v2-stepper button{flex:none;width:54px;height:54px;border:none;border-radius:var(--r-s);background:var(--surface-2);font-size:26px;font-weight:700;line-height:1;color:var(--ink)}
+.v2-stepper button:active{background:var(--surface-3)}
+.v2-stepper-val{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:4px}
+.v2-big{font:italic 800 60px/1 var(--f-num);color:var(--accent)}
+.v2-unit{font-size:16px;font-weight:700;color:var(--ink-soft)}
+.v2-stepper--sm .v2-big{font-size:40px;color:var(--ink)}
+.estimate{margin-top:10px;padding:14px 4px;border-radius:0;clip-path:var(--cut)}
+.estimate div + div{border-left:1px solid rgba(255,255,255,.22)}
+.estimate small{opacity:.9}
+.estimate .num{margin-top:6px;font-size:28px}
+.estimate .num i{font-size:12px}
+.shade-toggle{gap:14px;padding:14px 16px;border-width:1px;box-shadow:var(--v2-shadow)}
+.v2-shade-ico{flex:none;width:40px;height:40px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center}
+.v2-shade-txt{flex:1;min-width:0}
+.v2-shade-txt strong{display:block;font-size:14px;color:var(--ink)}
+.v2-shade-txt small{display:block;margin-top:2px;font-size:12px;color:var(--ink-soft)}
+.shade-switch{width:48px;height:28px;border-radius:999px;background:var(--line-strong)}
+.shade-switch::after{width:22px;height:22px}
+.shade-toggle[aria-pressed="true"] .shade-switch::after{transform:translateX(20px)}
+
+/* ---- STEP3 ---- */
+.v2-goal{display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px 16px;background:var(--ink)!important;color:#fff!important;clip-path:var(--cut)}
+.v2-goal strong{display:block;font:italic 800 22px var(--f-num);letter-spacing:.02em}
+.v2-goal span{display:block;font-size:12px;color:#c9d4e8}
+.mapview-clip{height:330px;border:none;border-radius:var(--r);background:#e9eef4}
+.mapview-clip .live-badge{display:none;align-items:center;gap:6px;height:26px;padding:0 9px;font-size:10px;letter-spacing:.08em;line-height:26px}
+.mapview-clip .live-badge::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:#fff;vertical-align:1px;animation:v2blink 1.4s ease-in-out infinite}
+@keyframes v2blink{50%{opacity:.25}}
+.compass-btn{right:10px;top:62px;bottom:auto;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(17,32,56,.2)}
+.v2-hud{position:absolute;left:10px;bottom:10px;z-index:500;display:flex;align-items:baseline;gap:10px;height:30px;padding:0 12px;border-radius:999px;background:rgba(17,32,56,.82);color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2px 8px rgba(17,32,56,.25);pointer-events:none;line-height:30px;white-space:nowrap}
+.v2-hud[hidden]{display:none}
+.v2-hud span{display:inline-flex;align-items:baseline;gap:2px}
+.v2-hud span + span{padding-left:10px;border-left:1px solid rgba(255,255,255,.2)}
+.v2-hud small{font-size:10px;color:#c9d4e8;margin-right:2px}
+.v2-hud b{font:italic 800 18px var(--f-num)}
+.v2-hud i{font-style:normal;font-size:10px;color:#c9d4e8}
+.mapview-clip.fullscreen .v2-hud{left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);height:36px;line-height:36px}
+.toggle-chip-row{align-items:center;gap:10px;margin:0;padding:10px 6px 6px}
+.toggle-chip{flex:none;height:40px;padding:0 14px 0 10px;border:1.5px solid var(--line);border-radius:999px;font-weight:700;font-size:13px}
+.toggle-chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:rgba(11,92,255,.06)}
+.chip-check{width:18px;height:18px;border-width:2px;border-color:var(--line-strong);border-radius:5px}
+.toggle-chip-row .hint{flex:1;margin:0}
+#liveStatus:empty{display:none}
+.resultactions{margin-top:12px}
+.resultactions button.secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;font-size:13px}
+.v2-result{margin-top:22px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--v2-shadow);overflow:hidden}
+.v2-result .result-head-bar{border:none;border-bottom:1px solid var(--line);border-radius:0}
+.v2-result .result-head-bar b{font-weight:700}
+.v2-result .result-stats{border:none;border-radius:0}
+.v2-result .result-stats .num{font-size:40px}
+.v2-result-info{padding:2px 16px 12px;border-top:1px solid var(--line);background:var(--surface-2)}
+.v2-result-info .hint:empty{display:none}
+.v2-result-foot{padding:0 12px 12px;background:var(--surface-2)}
+.v2-result-foot .btn{min-height:48px}
+
+/* ---- 記録 ---- */
+.summary .card{padding:14px}
+.summary .mono-label{color:var(--accent)}
+.summary .num{display:inline-block;margin-top:6px;font-size:32px}
+.summary .u{font:11px var(--f-mono);color:var(--ink-soft);margin-left:3px}
+.summary .card--invert{background:var(--ink);border-color:var(--ink);color:#fff}
+.summary .card--invert .mono-label{color:#7fb0ff!important}
+.summary .card--invert .u{color:#c9d4e8!important}
+.summary .card--invert .hist-stat-sub{color:#c9d4e8}
+#screenHistory .label{display:block;margin-top:6px}
+#screenHistory .title{margin-top:6px}
+.v2-spark{display:flex;align-items:flex-end;gap:3px;height:26px;margin-top:10px}
+.v2-spark i{flex:1;min-height:2px;border-radius:2px 2px 0 0;background:var(--line-strong)}
+.v2-spark i.on{background:var(--accent)}
+#calMonthLabel{min-width:96px;text-align:center}
+.cal-ring{width:100%;max-width:40px;aspect-ratio:1;height:auto}
+.cal-cell.walked .cal-ring{background:rgba(11,92,255,.08)}
+.cal-cell.walked .cal-ring-inner{color:var(--accent-deep)}
+.cal-cell.walked.l2 .cal-ring{background:rgba(11,92,255,.2)}
+.cal-cell.walked.l3 .cal-ring{background:var(--accent)}
+.cal-cell.walked.l3 .cal-ring-inner{color:#fff}
+.cal-cell.walked.l3 .cal-day-dot{background:#fff}
+.cal-day-dot{bottom:-9px;left:50%;margin-left:-2.5px}
+.v2-cal-legend{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:10px;font-size:10px;color:var(--ink-soft)}
+.v2-cal-legend i{width:12px;height:12px;border-radius:3px;background:rgba(11,92,255,.08)}
+.v2-cal-legend i:nth-of-type(2){background:rgba(11,92,255,.2)}
+.v2-cal-legend i:nth-of-type(3){background:var(--accent)}
+.v2-fav-link{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:1.5px solid var(--accent);border-radius:var(--r);background:var(--surface);text-align:left;cursor:pointer;font-family:var(--f-jp);color:var(--ink)}
+.v2-fav-link .ico{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(11,92,255,.08);display:flex;align-items:center;justify-content:center}
+.v2-fav-link strong{flex:1;font-size:14px}
+.v2-fav-link small{display:block;font-weight:500;font-size:12px;color:var(--ink-soft)}
+.v2-fav-link .chev{color:var(--accent);font-size:20px}
+.hist-group-header{margin:18px 0 8px;font:700 11px var(--f-mono);letter-spacing:.1em;color:var(--ink-soft)}
+.hist-group-header:first-child{margin-top:0}
+.hist-row{gap:12px;box-shadow:var(--v2-shadow)}
+.hist-row-km .chev{font-size:18px;margin-left:8px}
+.v2-fav-row{display:flex;align-items:center;gap:4px;margin-bottom:8px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--v2-shadow)}
+.v2-fav-row .hist-row{flex:1;min-width:0;margin:0;border:none;box-shadow:none;background:transparent}
+.v2-fav-row .hist-row > div:first-child{min-width:0}
+.v2-fav-row .hist-row-date{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2-fav-del{flex:none;width:44px;height:44px;margin-right:6px;border:none;border-radius:var(--r-s);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.v2-fav-del:active{background:rgba(200,50,76,.08)}
+#screenFavorites .card h2{margin-bottom:12px}
+.v2-fav-row .hist-row-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.backlink-icon{display:none}
+#screenFavorites .content,#screenDayDetail .content{display:flex;flex-direction:column}
+#screenFavorites .backlink,#screenDayDetail .backlink{order:-1;align-self:flex-start;margin:4px 0 14px}
+
+/* ---- タブバー ---- */
+.bottom-nav{background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.bottom-nav-tab{position:relative}
+.bottom-nav-tab.active::before{content:"";position:absolute;top:-9px;left:50%;width:28px;height:3px;margin-left:-14px;border-radius:0 0 3px 3px;background:var(--accent)}
+
+/* ---- 散歩終了ダイアログ ---- */
+#finishConfirmOverlay{background:radial-gradient(120% 80% at 50% 100%,rgba(11,92,255,.22),rgba(17,32,56,.6));-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2)}
+#finishConfirmOverlay .restore-dialog{position:relative;overflow:hidden;padding:30px 22px 20px;box-shadow:0 0 0 1px rgba(17,32,56,.06),0 32px 64px -24px rgba(17,32,56,.5)}
+#finishConfirmOverlay .restore-dialog::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--accent) 0 38%,rgba(11,92,255,.25) 38% 44%,var(--accent) 44% 62%,rgba(11,92,255,.25) 62% 66%,var(--accent) 66%)}
+#finishConfirmOverlay .restore-head{gap:16px}
+#finishConfirmOverlay .restore-icon{position:relative;width:54px;height:54px;margin:6px;background:linear-gradient(150deg,#e6efff,#f7faff);box-shadow:inset 0 0 0 1px rgba(11,92,255,.16)}
+#finishConfirmOverlay .restore-icon::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px dashed rgba(11,92,255,.35);animation:finishSpin 16s linear infinite}
+#finishConfirmOverlay .restore-label{display:flex;align-items:center;gap:8px}
+#finishConfirmOverlay .restore-label::before{content:"";width:14px;height:2px;background:var(--accent)}
+#finishConfirmOverlay .restore-title{margin-top:6px;font-size:21px}
+#finishConfirmOverlay .restore-desc{display:flex;align-items:flex-start;gap:10px;margin-top:20px;padding:12px 14px;border:none;border-left:3px solid var(--accent);border-radius:0 var(--r) var(--r) 0}
+#finishConfirmOverlay .restore-desc svg{flex:none;margin-top:3px}
+#finishConfirmOverlay .restore-actions{margin-top:20px}
+#finishConfirmOverlay .restore-primary{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#2b73ff,var(--accent))}
+#finishConfirmOverlay .restore-secondary{border-color:transparent;background:transparent}
+#finishConfirmOverlay .restore-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes finishSpin{to{transform:rotate(360deg)}}
+
+@media (prefers-reduced-motion:reduce){
+  #finishConfirmOverlay .restore-icon::after,.mapview-clip .live-badge::before{animation:none}
+}
+
+/* ---- v2 実装時の補足 ---- */
+.compass-btn{border-radius:50%}            /* 向きに合わせて回転するので丸のまま */
+.map-fullscreen-btn svg,.compass-btn svg{pointer-events:none}
+.v2-points .pt-step:first-child,.v2-points #geoTwoBlock{border-top:none;margin-top:0}
+.v2-search{margin-top:10px}
+#statusBoxCourse,#statusBoxSettings{margin-top:16px}
+.resultactions button.secondary svg{flex:none}
+.resultactions button.secondary{padding:10px 8px;gap:5px;font-size:13px;letter-spacing:-.02em;white-space:nowrap}
+#liveStatus{margin-top:10px}
+#finishConfirmOverlay .restore-desc span{flex:1}
+.v2-tap-target > small{font-size:10px}
+.v2-tap-target .mode-selector button{white-space:nowrap;letter-spacing:-.01em}
 </style>
 </head>
 <body>
@@ -582,18 +845,15 @@ button.ghost{border:1.5px solid var(--line);border-radius:999px;background:var(-
   <!-- ============ SCREEN 1: コースと地点 ============ -->
   <div class="screen active" id="screenCourse">
     <div class="content">
-      <div class="stepheader">
-        <div class="stepno-row">
-          <span class="stepno">01</span>
-          <span class="stepno-total">/ 03</span>
-          <div class="stepno-bars"><span class="on"></span><span></span><span></span></div>
-        </div>
-        <h1 class="display">コースと地点</h1>
-        <div class="stepsub">地図で、実際の地点が正しく反映されているか確認できます</div>
+      <div class="v2-top">
+        <ol class="v2-steps" aria-label="進み具合"><li aria-current="step"><b>1</b>地点</li><li><b>2</b>設定</li><li><b>3</b>ルート</li></ol>
       </div>
+      <div class="v2-kicker"><span class="v2-kicker-num">01</span><span class="v2-kicker-label">Course</span></div>
+      <h1 class="v2-title">コースと地点</h1>
+      <p class="v2-lead">地点を決めて、地図でズレがないか確認します。</p>
 
-      <div class="card">
-        <h2><span class="dot"></span>コースの種類</h2>
+      <div class="section">
+        <div class="section-head"><h3>コースの種類</h3></div>
         <div class="mode-selector">
           <button type="button" id="modeLoop" class="active">往復（発着同じ）</button>
           <button type="button" id="modeTwoPoint">2点指定</button>
@@ -601,221 +861,220 @@ button.ghost{border:1.5px solid var(--line);border-radius:999px;background:var(-
         <div class="hint" id="modeHint">スタート地点(=ゴール地点)を検索するか、現在地を使ってください。</div>
       </div>
 
-      <div class="card">
-        <h2><span class="dot"></span>地点を決める</h2>
+      <div class="section">
+        <div class="section-head"><h3>地点を決める</h3></div>
+        <div class="v2-card v2-points">
 
-        <!-- 往復モード: 1 スタート=ゴール -->
-        <div id="geoLoopBlock" class="geoblock pt-step">
-          <div class="pt-head"><span class="pt-badge pt-start">1</span><span class="pt-label">スタート＝ゴール</span></div>
-          <div class="pt-hint">出発して、最後に戻ってくる場所</div>
-          <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
-            <input type="text" id="geoLoopInput" style="flex:1;min-width:0;padding:13px 14px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface);font-size:15px;outline:none;color:var(--ink)" placeholder="例: 〇〇大学、〇〇駅">
-            <button id="geoLoopBtn" type="button" style="flex-shrink:0;padding:10px 14px;border:1.5px solid var(--accent);border-radius:var(--r);background:transparent;color:var(--accent);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">検索</button>
+          <!-- 往復モード: 1 スタート=ゴール -->
+          <div id="geoLoopBlock" class="geoblock pt-step">
+            <span class="pt-badge pt-start">1</span>
+            <div class="pt-head"><span class="pt-label">スタート＝ゴール</span></div>
+            <div class="pt-hint">出発して、最後に戻ってくる場所</div>
+            <div class="v2-search">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7d8aa0" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+              <input type="text" id="geoLoopInput" placeholder="例: 〇〇大学、〇〇駅" aria-label="スタート＝ゴール地点を検索">
+              <button class="v2-go" id="geoLoopBtn" type="button">検索</button>
+            </div>
+            <button class="v2-loc" id="useCurrentLocLoop" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>現在地を使用</button>
+            <div id="geoLoopResults"></div>
+            <div class="v2-picked" id="pickedLoop" hidden><span></span></div>
           </div>
-          <button id="useCurrentLocLoop" style="width:100%;margin-top:8px;padding:13px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface);font-weight:700;font-size:14px;cursor:pointer;color:var(--ink);font-family:var(--f-jp)" type="button">現在地を使用</button>
-          <div id="geoLoopResults"></div>
-        </div>
 
-        <!-- 2点指定: 1 スタート -->
-        <div id="geoTwoBlock" class="geoblock pt-step" style="display:none;">
-          <div class="pt-head"><span class="pt-badge pt-start">1</span><span class="pt-label">スタート</span></div>
-          <div class="pt-hint">出発する場所</div>
-          <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
-            <input type="text" id="geoStartInput" style="flex:1;min-width:0;padding:13px 14px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface);font-size:15px;outline:none;color:var(--ink)" placeholder="例: 〇〇大学">
-            <button id="geoStartBtn" type="button" style="flex-shrink:0;padding:10px 14px;border:1.5px solid var(--accent);border-radius:var(--r);background:transparent;color:var(--accent);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">検索</button>
+          <!-- 2点指定: 1 スタート -->
+          <div id="geoTwoBlock" class="geoblock pt-step" style="display:none;">
+            <span class="pt-badge pt-start">1</span>
+            <div class="pt-head"><span class="pt-label">スタート</span></div>
+            <div class="pt-hint">出発する場所</div>
+            <div class="v2-search">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7d8aa0" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+              <input type="text" id="geoStartInput" placeholder="例: 〇〇大学" aria-label="スタート地点を検索">
+              <button class="v2-go" id="geoStartBtn" type="button">検索</button>
+            </div>
+            <button class="v2-loc" id="useCurrentLocStart" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>現在地を使用</button>
+            <div id="geoStartResults"></div>
+            <div class="v2-picked" id="pickedStart" hidden><span></span></div>
           </div>
-          <button id="useCurrentLocStart" style="width:100%;margin-top:8px;padding:13px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface);font-weight:700;font-size:14px;cursor:pointer;color:var(--ink);font-family:var(--f-jp)" type="button">現在地を使用</button>
-          <div id="geoStartResults"></div>
-        </div>
 
-        <!-- 2 経由地(任意・1か所) -->
-        <div id="geoViaBlock" class="geoblock pt-step pt-last">
-          <div class="pt-head"><span class="pt-badge pt-via">2</span><span class="pt-label">経由地 <small>任意</small></span></div>
-          <div class="pt-hint">途中で寄りたい場所。入れなくてもOK</div>
-          <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
-            <input type="text" id="geoViaInput" style="flex:1;min-width:0;padding:13px 14px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface);font-size:15px;outline:none;color:var(--ink)" placeholder="例: 〇〇神社">
-            <button id="geoViaBtn" type="button" style="flex-shrink:0;padding:10px 14px;border:1.5px solid var(--accent);border-radius:var(--r);background:transparent;color:var(--accent);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">検索</button>
+          <!-- 2 経由地(任意・1か所) -->
+          <div id="geoViaBlock" class="geoblock pt-step pt-last">
+            <span class="pt-badge pt-via">2</span>
+            <div class="pt-head"><span class="pt-label">経由地 <small>任意</small></span></div>
+            <div class="pt-hint">途中で寄りたい場所。入れなくてもOK</div>
+            <div class="v2-search">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7d8aa0" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+              <input type="text" id="geoViaInput" placeholder="例: 〇〇神社" aria-label="経由地を検索">
+              <button class="v2-go" id="geoViaBtn" type="button">検索</button>
+            </div>
+            <div id="geoViaResults"></div>
+            <div class="v2-picked v2-picked--via" id="pickedVia" hidden><span></span></div>
+            <button class="v2-clear" id="clearViaBtn" type="button" hidden>経由地を消す</button>
           </div>
-          <button id="clearViaBtn" type="button" hidden style="width:100%;margin-top:8px;padding:11px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface);font-weight:700;font-size:13px;cursor:pointer;color:var(--ink-soft);font-family:var(--f-jp)">経由地を消す</button>
-          <div id="geoViaResults"></div>
-        </div>
 
-        <!-- 2点指定: 3 ゴール -->
-        <div id="geoGoalBlock" class="geoblock pt-step pt-last" style="display:none;">
-          <div class="pt-head"><span class="pt-badge pt-goal">3</span><span class="pt-label">ゴール</span></div>
-          <div class="pt-hint">最後に着く場所</div>
-          <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
-            <input type="text" id="geoGoalInput" style="flex:1;min-width:0;padding:13px 14px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface);font-size:15px;outline:none;color:var(--ink)" placeholder="例: 〇〇公園">
-            <button id="geoGoalBtn" type="button" style="flex-shrink:0;padding:10px 14px;border:1.5px solid var(--accent);border-radius:var(--r);background:transparent;color:var(--accent);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">検索</button>
+          <!-- 2点指定: 3 ゴール -->
+          <div id="geoGoalBlock" class="geoblock pt-step pt-last" style="display:none;">
+            <span class="pt-badge pt-goal">3</span>
+            <div class="pt-head"><span class="pt-label">ゴール</span></div>
+            <div class="pt-hint">最後に着く場所</div>
+            <div class="v2-search">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7d8aa0" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+              <input type="text" id="geoGoalInput" placeholder="例: 〇〇公園" aria-label="ゴール地点を検索">
+              <button class="v2-go" id="geoGoalBtn" type="button">検索</button>
+            </div>
+            <div id="geoGoalResults"></div>
+            <div class="v2-picked v2-picked--goal" id="pickedGoal" hidden><span></span></div>
           </div>
-          <div id="geoGoalResults"></div>
         </div>
       </div>
 
-      <div class="card">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
-          <h2 style="margin:0;"><span class="dot"></span>地図で確認</h2>
-          <button class="ghost" id="resetPoints" type="button" style="font-family:'Space Mono',monospace; font-size:10px; letter-spacing:0.08em; padding:0;">RESET ↺</button>
-        </div>
-        <div class="hint" style="margin:0 0 6px;">地図をタップして置くもの</div>
-        <div class="confirm-map-wrap" id="confirmMapWrap">
-          <div class="mode-selector" id="tapTargetSelector" style="margin-bottom:8px;">
-            <button type="button" id="tapTargetMain" class="active">スタート/ゴール</button>
-            <button type="button" id="tapTargetVia">経由地</button>
+      <div class="section">
+        <div class="section-head"><h3>地図で確認</h3><button class="v2-pill" id="resetPoints" type="button">↺ リセット</button></div>
+        <div class="v2-card v2-mapcard">
+          <div class="confirm-map-wrap" id="confirmMapWrap">
+            <div class="confirm-map-box">
+              <div id="mapConfirm"></div>
+              <button class="map-fullscreen-btn" id="confirmFullscreenBtn" type="button" title="全画面表示" aria-label="地図を全画面で表示"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+              <div class="v2-tap-target"><small>タップで置く</small>
+                <div class="mode-selector v2-seg-light" id="tapTargetSelector">
+                  <button type="button" id="tapTargetMain" class="active"><span class="v2-dot v2-dot--start"></span>スタート/ゴール</button>
+                  <button type="button" id="tapTargetVia"><span class="v2-dot v2-dot--via"></span>経由地</button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="confirm-map-box">
-            <div id="mapConfirm"></div>
-            <button class="map-fullscreen-btn" id="confirmFullscreenBtn" type="button" title="全画面表示">⛶</button>
-          </div>
+          <div id="pointChips" class="v2-legend"></div>
         </div>
-        <div class="hint">検索や現在地ボタンで決めた地点がここにピンで表示されます。ズレていれば地図を直接タップして修正できます。経由地はオレンジの丸で表示されます。</div>
-        <div id="pointChips"></div>
+        <div class="hint">ズレていたら、地図の下の切替で置くものを選んでから地図をタップして直せます。</div>
       </div>
 
-      <button class="primary" id="toSettingsBtn">次へ</button>
       <div id="statusBoxCourse" class="status info" style="display:none;"></div>
+      <div class="v2-dock"><button class="primary" id="toSettingsBtn" type="button">次へ：時間を決める ›</button></div>
     </div>
   </div>
 
-  <!-- ============ SCREEN 3: 時間・体重・気温 ============ -->
+  <!-- ============ SCREEN 2: 時間・体重 ============ -->
   <div class="screen" id="screenSettings">
     <div class="content">
-      <div class="stepheader">
-        <div class="stepno-row">
-          <span class="stepno">02</span>
-          <span class="stepno-total">/ 03</span>
-          <div class="stepno-bars"><span class="on"></span><span class="on"></span><span></span></div>
-        </div>
-        <h1 class="display">歩く前の確認</h1>
-        <div class="stepsub">歩行時間と体重を設定します</div>
+      <div class="v2-top">
+        <button class="backlink" id="toCourseBackBtn" type="button">地点設定</button>
+        <ol class="v2-steps" aria-label="進み具合"><li class="done"><b>1</b></li><li aria-current="step"><b>2</b>設定</li><li><b>3</b>ルート</li></ol>
       </div>
-      <button class="backlink" id="toCourseBackBtn" type="button"><span class="backlink-icon">‹</span>地点設定に戻る</button>
+      <div class="v2-kicker"><span class="v2-kicker-num">02</span><span class="v2-kicker-label">Settings</span></div>
+      <h1 class="v2-title">歩く前の確認</h1>
+      <p class="v2-lead">歩く時間と体重を決めます。</p>
 
-      <!-- 現在の地点サマリー -->
-      <div class="course-summary" id="locationSummaryCard" style="display:none;">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,19 8,12 6,7 13,5 16,10 20,4"/></svg></div>
-          <div class="txt">
-            <div class="tag" id="locationSummaryLabel">往復コース</div>
-            <div id="locationSummaryText" style="display:block;margin-top:2px;font-size:15px;font-weight:700">-</div>
-          </div>
-          <button type="button" class="secondary" id="changeLocationBtn" style="white-space:nowrap; padding:7px 14px; font-size:12px;">変更</button>
+      <!-- コース確認 -->
+      <div class="v2-course" id="locationSummaryCard">
+        <div class="v2-course-txt">
+          <div class="v2-tag" id="locationSummaryLabel">往復コース</div>
+          <ol id="locationSummaryText"></ol>
         </div>
+        <button type="button" class="v2-pill v2-pill--accent" id="changeLocationBtn">変更</button>
       </div>
 
       <!-- どのくらい歩く？ -->
       <div class="section">
         <div class="section-head"><h3>どのくらい歩く？</h3></div>
-        <div style="display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin-top:10px">
-          <button type="button" id="timeMinusBtn" style="width:56px;height:56px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface-2);font-size:26px;font-weight:700;cursor:pointer;flex-shrink:0">−</button>
-          <div style="flex:1;text-align:center">
-            <span id="timeDisplay" style="font-family:var(--f-num);font-style:italic;font-weight:800;font-size:48px;color:var(--accent);line-height:1">0</span>
-            <span style="font-size:16px;font-weight:700;color:var(--ink-soft);margin-left:4px">分</span>
+        <div class="v2-stepper">
+          <button type="button" id="timeMinusBtn" aria-label="5分減らす">−</button>
+          <div class="v2-stepper-val">
+            <span class="v2-big" id="timeDisplay">0</span><span class="v2-unit">分</span>
             <input type="hidden" id="timeMin" value="0">
           </div>
-          <button type="button" id="timePlusBtn" style="width:56px;height:56px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface-2);font-size:26px;font-weight:700;cursor:pointer;flex-shrink:0">＋</button>
+          <button type="button" id="timePlusBtn" aria-label="5分増やす">＋</button>
         </div>
-        
-
-        <!-- 予想値プレビューカード -->
         <div class="estimate">
           <div><small>予想距離</small><span class="num"><span id="previewDistance">--</span><i>km</i></span></div>
           <div><small>予想歩数</small><span class="num"><span id="previewSteps">--</span><i>歩</i></span></div>
           <div><small>消費カロリー</small><span class="num"><span id="previewCalorie">--</span><i>kcal</i></span></div>
         </div>
-        <div class="hint">「−」「＋」で5分ずつ調整できます。数字の欄をタップすれば直接入力もできます。距離などは時速4.8kmで計算した目安です。</div>
+        <div class="hint">「−」「＋」で5分ずつ調整できます。距離などは時速4.8kmで計算した目安です。</div>
       </div>
 
       <!-- 体重(任意) -->
       <div class="section">
-        <div class="section-head"><h3>体重（任意）</h3></div>
-        <div style="display:flex;align-items:center;justify-content:center;gap:12px;padding:18px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin-top:10px">
-          <button type="button" id="weightMinusBtn" style="width:56px;height:56px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface-2);font-size:26px;font-weight:700;cursor:pointer;flex-shrink:0">−</button>
-          <div style="flex:1;text-align:center">
-            <span id="weightDisplay" style="font-family:var(--f-num);font-style:italic;font-weight:800;font-size:42px;color:var(--ink);line-height:1">60</span>
-            <span style="font-size:16px;font-weight:700;color:var(--ink-soft);margin-left:4px">kg</span>
+        <div class="section-head"><h3>体重 <span class="v2-opt">任意</span></h3></div>
+        <div class="v2-stepper v2-stepper--sm">
+          <button type="button" id="weightMinusBtn" aria-label="1kg減らす">−</button>
+          <div class="v2-stepper-val">
+            <span class="v2-big" id="weightDisplay">60</span><span class="v2-unit">kg</span>
             <input type="hidden" id="weightKg" value="60">
           </div>
-          <button type="button" id="weightPlusBtn" style="width:56px;height:56px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface-2);font-size:26px;font-weight:700;cursor:pointer;flex-shrink:0">＋</button>
+          <button type="button" id="weightPlusBtn" aria-label="1kg増やす">＋</button>
         </div>
-        <div class="hint">数字の欄をタップして入力できます。カロリー計算にだけ使い、未入力の場合は60kgで計算します。</div>
+        <div class="hint">カロリー計算にだけ使います。未入力の場合は60kgで計算します。</div>
       </div>
 
       <!-- 日陰優先モード -->
       <div class="section">
-        <div class="section-head"><h3>日陰を優先する（任意）</h3></div>
+        <div class="section-head"><h3>日陰を優先 <span class="v2-opt">任意</span></h3></div>
         <button class="shade-toggle" id="shadePreferenceBtn" type="button" aria-pressed="false">
-          <div>
-            <div style="font-weight:700;font-size:14px;">☀️ 日陰ルート優先</div>
-            <div style="font-size:12px;color:var(--ink-soft);margin-top:3px;">建物の影を計算し、日陰の多い道を優先します</div>
-          </div>
-          <div class="shade-switch"></div>
+          <span class="v2-shade-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><rect x="5" y="9" width="5" height="11"/><rect x="13" y="5" width="6" height="15"/><path d="M10 20l3-6" stroke-dasharray="2 2"/></svg></span>
+          <span class="v2-shade-txt"><strong>日陰ルート優先</strong><small>建物の影を計算して、日陰の多い道を選びます</small></span>
+          <span class="shade-switch" aria-hidden="true"></span>
         </button>
       </div>
 
-      <button class="primary" id="toResultBtn" style="margin-bottom:16px;">ルートを作成する ›</button>
-      <div id="statusBoxSettings" class="status info" style="display:none;margin-bottom:16px;"></div>
+      <div id="statusBoxSettings" class="status info" style="display:none;"></div>
+      <div class="v2-dock"><button class="primary" id="toResultBtn" type="button">ルートを作成する ›</button></div>
     </div>
   </div>
 
-  <!-- ============ SCREEN 4: 結果 ============ -->
+  <!-- ============ SCREEN 3: 結果 ============ -->
   <div class="screen" id="screenResult">
     <div class="content">
-      <div class="stepheader">
-        <div class="stepno-row">
-          <span class="stepno">03</span>
-          <span class="stepno-total">/ 03</span>
-          <div class="stepno-bars"><span class="on"></span><span class="on"></span><span class="on"></span></div>
-        </div>
-        <h1 class="display">生成されたルート</h1>
-        <div class="stepsub">そのまま地図を見ながら歩き始められます</div>
+      <div class="v2-top">
+        <button class="backlink" id="toSettingsBackBtn" type="button">設定</button>
+        <ol class="v2-steps" aria-label="進み具合"><li class="done"><b>1</b></li><li class="done"><b>2</b></li><li aria-current="step"><b>3</b>ルート</li></ol>
       </div>
-      <button class="backlink" id="toSettingsBackBtn" type="button"><span class="backlink-icon">‹</span>設定に戻る</button>
+      <div class="v2-kicker"><span class="v2-kicker-num">03</span><span class="v2-kicker-label">Route</span></div>
+      <h1 class="v2-title">生成されたルート</h1>
+      <p class="v2-lead">そのまま地図を見ながら歩き始められます。</p>
 
-      <div id="goalBanner" class="notch" style="display:none; margin-bottom:14px; padding:18px; background:var(--accent); color:var(--accent-ink); text-align:left;">
-        <div style="font-family:'Saira Condensed',sans-serif; font-style:italic; font-weight:800; font-size:22px; letter-spacing:0.02em;">GOAL — ゴールしました</div>
-        <div style="font-family:'Noto Sans JP',sans-serif; font-size:12px; opacity:0.92; margin-top:4px;">今回の歩行記録を保存しました(「RECORDS」から確認できます)</div>
+      <div id="goalBanner" class="v2-goal" style="display:none;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7fb0ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="21" x2="5" y2="3"/><path d="M5 4h12l-2.5 4L17 12H5" fill="#7fb0ff"/></svg>
+        <div><strong>GOAL — ゴールしました</strong><span>今回の歩行記録を保存しました。「記録」タブから見られます。</span></div>
       </div>
 
-      <div class="card">
+      <div class="v2-card v2-mapcard" style="margin-top:16px">
         <!-- 地図 -->
         <div class="mapview-clip">
           <div id="map"></div>
           <span class="live-badge" id="liveBadge" style="display:none;">LIVE</span>
-          <button class="map-fullscreen-btn" id="mapFullscreenBtn" type="button" title="全画面表示">⛶</button>
-          <button class="compass-btn" id="compassBtn" type="button" title="北向きにリセット">
-            <svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <!-- 外周の円 -->
-              <circle cx="19" cy="19" r="17" fill="white" stroke="#ccc" stroke-width="1.5"/>
-              <!-- 北の針(赤・細長い菱形の上半分) -->
-              <polygon points="19,4 22,19 19,16 16,19" fill="#d42b2b"/>
-              <!-- 南の針(グレー・細長い菱形の下半分) -->
-              <polygon points="19,34 16,19 19,22 22,19" fill="#aaa"/>
-              <!-- 中心の白丸 -->
-              <circle cx="19" cy="19" r="2.5" fill="white" stroke="#999" stroke-width="1"/>
+          <button class="map-fullscreen-btn" id="mapFullscreenBtn" type="button" title="全画面表示" aria-label="地図を全画面で表示"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          <button class="compass-btn" id="compassBtn" type="button" title="北向きにリセット" aria-label="北向きに戻す">
+            <svg width="30" height="30" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <polygon points="19,4 23,19 19,16 15,19" fill="#c8324c"/>
+              <polygon points="19,34 15,19 19,22 23,19" fill="#9aa6b8"/>
+              <circle cx="19" cy="19" r="2.5" fill="#fff" stroke="#9aa6b8"/>
             </svg>
           </button>
+          <!-- 歩行中だけ出る小さな表示(地図操作の邪魔をしない) -->
+          <div class="v2-hud" id="liveHud" hidden>
+            <span><small>残り</small><b id="hudRemainKm">-</b><i>km</i></span>
+            <span><small>約</small><b id="hudRemainMin">-</b><i>分</i></span>
+            <span><b id="hudEta">-</b><i>着</i></span>
+          </div>
         </div>
         <!-- 日陰マップ -->
-        <div class="toggle-chip-row" style="margin-top:10px;">
+        <div class="toggle-chip-row">
           <button class="toggle-chip" id="shadowToggleBtn" type="button" aria-pressed="false">
             <span class="chip-check" id="shadowChipCheck"></span>日陰マップ
           </button>
-          <div class="hint" id="shadowStatus" style="flex:1; margin:0; padding-left:8px;"></div>
+          <div class="hint" id="shadowStatus"></div>
         </div>
-        <!-- お気に入り登録・散歩終了 -->
-        <div class="resultactions" style="margin-top:8px;">
-          <button class="secondary" id="saveFavoriteBtn" type="button">お気に入りに登録</button>
-          <button class="secondary" id="finishHereBtn" type="button">ここで散歩を終了する</button>
-        </div>
-        <!-- 追跡ボタン -->
-        <button class="primary" id="liveTrackBtn" type="button" style="margin-top:10px;">追跡を開始</button>
-        <div class="hint" id="liveStatus"></div>
+      </div>
+
+      <div class="hint" id="liveStatus"></div>
+
+      <!-- お気に入り登録・散歩終了 -->
+      <div class="resultactions">
+        <button class="secondary" id="saveFavoriteBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>お気に入りに登録</button>
+        <button class="secondary" id="finishHereBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="21" x2="5" y2="3"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>ここで散歩を終了する</button>
       </div>
 
       <div id="statusBox" class="status info">ここに結果やエラーメッセージが表示されます。</div>
 
-      <div id="resultCard" style="display:none; margin-top:22px;">
+      <div id="resultCard" class="v2-result" style="display:none;">
         <div class="result-head-bar">
           <span>RESULT</span>
           <b>ETA <span id="finishTime">-</span></b>
@@ -825,12 +1084,16 @@ button.ghost{border:1.5px solid var(--line);border-radius:999px;background:var(-
           <div><span class="num" id="resCalorie">-</span><small>KCAL</small></div>
           <div><span class="num" id="resSteps">-</span><small>歩</small></div>
         </div>
-        <div class="hint" id="timeCompare" style="margin-top:8px"></div>
-        <div class="hint" id="weatherInfo"></div>
-        <div style="margin-top:12px;margin-bottom:16px;">
+        <div class="v2-result-info">
+          <div class="hint" id="timeCompare"></div>
+          <div class="hint" id="weatherInfo"></div>
+        </div>
+        <div class="v2-result-foot">
           <button class="btn" id="regenerateBtn" type="button" style="width:100%">↺ 再生成</button>
         </div>
       </div>
+
+      <div class="v2-dock"><button class="primary" id="liveTrackBtn" type="button">追跡を開始</button></div>
     </div>
   </div>
 
@@ -848,6 +1111,7 @@ button.ghost{border:1.5px solid var(--line);border-radius:999px;background:var(-
           <div class="mono-label" style="font-size:10px;">THIS WEEK</div>
           <div style="margin-top:4px"><span class="num" id="histWeekDistance">-</span><span class="u">km</span></div>
           <div class="hist-stat-sub"><span id="histWeekCalorie">-</span> kcal · <span id="histWeekSteps">-</span> 歩</div>
+          <div class="v2-spark" id="histWeekSpark" aria-hidden="true"></div>
         </div>
         <div class="card">
           <div class="mono-label" style="font-size:10px;">THIS MONTH</div>
@@ -880,12 +1144,16 @@ button.ghost{border:1.5px solid var(--line);border-radius:999px;background:var(-
           <div class="sun">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="sat">土</div>
         </div>
         <div class="cal-grid" id="calGrid"></div>
+        <div class="v2-cal-legend" aria-hidden="true">短い<i></i><i></i><i></i>長い</div>
         </div>
+        <div class="hint">色が濃いほど長く歩いた日です。日付をタップするとその日の記録を開きます。</div>
       </div>
 
       <div class="section">
-        <div class="section-head"><h3>お気に入り</h3></div>
-        <button class="btn btn--accent" id="openFavoritesBtn2" type="button" style="width:100%">お気に入りのルートを見る ›</button>
+        <button class="v2-fav-link" id="openFavoritesBtn2" type="button">
+          <span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="var(--accent)"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg></span>
+          <strong>お気に入りのルート<small id="favCountLabel">そのまま呼び出せます</small></strong><span class="chev" aria-hidden="true">›</span>
+        </button>
       </div>
 
       <div class="section">
@@ -937,9 +1205,9 @@ button.ghost{border:1.5px solid var(--line);border-radius:999px;background:var(-
           <h2 class="restore-title" id="finishConfirmTitle">散歩を終了しますか？</h2>
         </div>
       </div>
-      <p class="restore-desc" id="finishConfirmDesc">ここまでの距離・カロリーを記録します。</p>
+      <p class="restore-desc" id="finishConfirmDesc"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3,20 7,13 5,8 11,6 14,11 20,4"/></svg><span>ここまでの距離・カロリーを記録します。</span></p>
       <div class="restore-actions">
-        <button class="restore-primary" id="finishConfirmOk" type="button">終了して記録する</button>
+        <button class="restore-primary" id="finishConfirmOk" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>終了して記録する</button>
         <button class="restore-secondary" id="finishConfirmCancel" type="button">キャンセル</button>
       </div>
     </div>
@@ -1302,8 +1570,30 @@ document.getElementById('toSettingsBtn').addEventListener('click', () => {
     return;
   }
   setStatusBox('statusBoxCourse', '', 'info');
+  v2UpdateLocationSummary();
   showScreen('settings');
 });
+
+// STEP2 のコース確認カード(コース種別+地点の一覧)
+function v2UpdateLocationSummary(){
+  const label = document.getElementById('locationSummaryLabel');
+  const list = document.getElementById('locationSummaryText');
+  if (!label || !list) return;
+  label.textContent = mode === 'loop' ? '往復コース' : '2点指定コース';
+  list.innerHTML = '';
+  const add = (dotCls, text) => {
+    const li = document.createElement('li');
+    const dot = document.createElement('span'); dot.className = 'v2-dot ' + dotCls;
+    const t = document.createElement('span'); t.textContent = text;
+    li.append(dot, t);
+    list.appendChild(li);
+  };
+  add('v2-dot--start', v2PointName(startPoint) || '未設定');
+  if (viaPoint) add('v2-dot--via', v2PointName(viaPoint));
+  if (mode === 'loop') add('v2-dot--start', ((v2PointName(startPoint) || 'スタート').split('（')[0]) + 'に戻る');
+  else add('v2-dot--goal', v2PointName(goalPoint) || 'ゴール未設定');
+}
+on('changeLocationBtn', 'click', () => showScreen('course'));
 
 document.getElementById('toResultBtn').addEventListener('click', async () => {
   const timeMin = parseFloat(document.getElementById('timeMin').value);
@@ -1337,27 +1627,50 @@ function setStatusBox(id, text, type){
   box.className = 'status ' + type;
 }
 
+// ゴールのピン(紺)
+function v2GoalIcon(){
+  return L.divIcon({
+    className: 'v2-pin',
+    html: '<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 1C7.3 1 1 7.1 1 14.7 1 25 15 39 15 39s14-14 14-24.3C29 7.1 22.7 1 15 1z" fill="#112038" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>',
+    iconSize: [30, 40],
+    iconAnchor: [15, 39],
+    tooltipAnchor: [0, -32]
+  });
+}
+
+function v2PointName(p){
+  if (!p) return '';
+  return p.name || '地図で指定した地点';
+}
 function updateChips(){
+  // 地図の下の凡例(色の点+項目名+地名)
   const box = document.getElementById('pointChips');
   box.innerHTML = '';
-  if (startPoint){
-    const c = document.createElement('span');
-    c.className = 'pointchip';
-    c.textContent = (mode==='loop' ? 'スタート/ゴール: ' : 'スタート: ') + startPoint.lat.toFixed(5) + ', ' + startPoint.lng.toFixed(5);
-    box.appendChild(c);
+  const addRow = (dotCls, label, p) => {
+    const row = document.createElement('div');
+    const dot = document.createElement('span'); dot.className = 'v2-dot ' + dotCls;
+    const b = document.createElement('b'); b.textContent = label;
+    const v = document.createElement('span');
+    if (p){ v.textContent = v2PointName(p); } else { v.textContent = '未設定'; v.className = 'empty'; }
+    row.append(dot, b, v);
+    box.appendChild(row);
+  };
+  if (startPoint || viaPoint || goalPoint){
+    addRow('v2-dot--start', mode==='loop' ? 'スタート/ゴール' : 'スタート', startPoint);
+    if (viaPoint) addRow('v2-dot--via', '経由地', viaPoint);
+    if (mode==='twopoint') addRow('v2-dot--goal', 'ゴール', goalPoint);
   }
-  if (viaPoint){
-    const c = document.createElement('span');
-    c.className = 'pointchip';
-    c.textContent = '経由地: ' + viaPoint.lat.toFixed(5) + ', ' + viaPoint.lng.toFixed(5);
-    box.appendChild(c);
-  }
-  if (mode==='twopoint' && goalPoint){
-    const c = document.createElement('span');
-    c.className = 'pointchip';
-    c.textContent = 'ゴール: ' + goalPoint.lat.toFixed(5) + ', ' + goalPoint.lng.toFixed(5);
-    box.appendChild(c);
-  }
+  // 各手順の下に、決まった地点を ✓ 付きで表示
+  const setPicked = (id, p) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.hidden = !p;
+    el.querySelector('span').textContent = p ? v2PointName(p) : '';
+  };
+  setPicked('pickedLoop', mode==='loop' ? startPoint : null);
+  setPicked('pickedStart', mode==='twopoint' ? startPoint : null);
+  setPicked('pickedVia', viaPoint);
+  setPicked('pickedGoal', mode==='twopoint' ? goalPoint : null);
   const clearBtn = document.getElementById('clearViaBtn');
   if (clearBtn) clearBtn.hidden = !viaPoint;
 }
@@ -1424,7 +1737,7 @@ mapConfirm.on('click', function(e){
     } else if (!goalPoint){
       goalPoint = latlng;
       if (goalMarker) mapConfirm.removeLayer(goalMarker);
-      goalMarker = L.marker(latlng, {title:'ゴール'}).addTo(mapConfirm);
+      goalMarker = L.marker(latlng, {title:'ゴール', icon: v2GoalIcon()}).addTo(mapConfirm);
     } else {
       const keepVia = viaPoint; // スタート/ゴールの置き直しでは経由地は残す
       resetPoints();
@@ -1979,7 +2292,7 @@ async function runSearch(inputId, btnId, resultsId, onPick){
 
 document.getElementById('geoLoopBtn').addEventListener('click', () => {
   runSearch('geoLoopInput', 'geoLoopBtn', 'geoLoopResults', (r) => {
-    const latlng = {lat: parseFloat(r.lat), lng: parseFloat(r.lon)};
+    const latlng = {lat: parseFloat(r.lat), lng: parseFloat(r.lon), name: r.display_name};
     startPoint = latlng;
     if (startMarker) mapConfirm.removeLayer(startMarker);
     startMarker = L.marker(latlng, {title:'スタート/ゴール'}).addTo(mapConfirm);
@@ -1990,7 +2303,7 @@ document.getElementById('geoLoopBtn').addEventListener('click', () => {
 
 document.getElementById('geoStartBtn').addEventListener('click', () => {
   runSearch('geoStartInput', 'geoStartBtn', 'geoStartResults', (r) => {
-    const latlng = {lat: parseFloat(r.lat), lng: parseFloat(r.lon)};
+    const latlng = {lat: parseFloat(r.lat), lng: parseFloat(r.lon), name: r.display_name};
     startPoint = latlng;
     if (startMarker) mapConfirm.removeLayer(startMarker);
     startMarker = L.marker(latlng, {title:'スタート'}).addTo(mapConfirm);
@@ -2001,10 +2314,10 @@ document.getElementById('geoStartBtn').addEventListener('click', () => {
 
 document.getElementById('geoGoalBtn').addEventListener('click', () => {
   runSearch('geoGoalInput', 'geoGoalBtn', 'geoGoalResults', (r) => {
-    const latlng = {lat: parseFloat(r.lat), lng: parseFloat(r.lon)};
+    const latlng = {lat: parseFloat(r.lat), lng: parseFloat(r.lon), name: r.display_name};
     goalPoint = latlng;
     if (goalMarker) mapConfirm.removeLayer(goalMarker);
-    goalMarker = L.marker(latlng, {title:'ゴール'}).addTo(mapConfirm);
+    goalMarker = L.marker(latlng, {title:'ゴール', icon: v2GoalIcon()}).addTo(mapConfirm);
     mapConfirm.setView(latlng, 16);
     updateChips();
   });
@@ -2012,7 +2325,7 @@ document.getElementById('geoGoalBtn').addEventListener('click', () => {
 
 document.getElementById('geoViaBtn').addEventListener('click', () => {
   runSearch('geoViaInput', 'geoViaBtn', 'geoViaResults', (r) => {
-    const latlng = {lat: parseFloat(r.lat), lng: parseFloat(r.lon)};
+    const latlng = {lat: parseFloat(r.lat), lng: parseFloat(r.lon), name: r.display_name};
     setViaPoint(latlng);
     mapConfirm.setView(latlng, 16);
   });
@@ -2239,6 +2552,15 @@ function updateFinishTimeEstimate(){
   const mm = String(finishDate.getMinutes()).padStart(2, '0');
   const box = document.getElementById('finishTime');
   if (box) box.textContent = hh + ':' + mm;
+
+  // 歩行中の小さな表示(HUD)
+  const km = remainingMeters / 1000;
+  const hk = document.getElementById('hudRemainKm');
+  const hm = document.getElementById('hudRemainMin');
+  const he = document.getElementById('hudEta');
+  if (hk) hk.textContent = km < 10 ? km.toFixed(2) : km.toFixed(1);
+  if (hm) hm.textContent = Math.max(0, Math.round(remainingMs / 60000));
+  if (he) he.textContent = hh + ':' + mm;
 }
 
 let lastTickTime = 0;
@@ -2251,6 +2573,7 @@ function startLiveTracking(){
   document.getElementById('liveTrackBtn').textContent = '追跡を停止';
   document.getElementById('liveTrackBtn').classList.add('tracking');
   document.getElementById('liveBadge').style.display = 'inline-block';
+  { const hud = document.getElementById('liveHud'); if (hud){ hud.hidden = false; updateFinishTimeEstimate(); } }
   document.getElementById('liveStatus').textContent = '位置情報を取得中...(初回はブラウザの許可が必要です)';
 
   // 追跡開始時にセグメント表示に切り替える(お気に入り読み込み後など全体表示だった場合)
@@ -2297,6 +2620,7 @@ function stopLiveTracking(){
   document.getElementById('liveTrackBtn').textContent = '追跡を開始';
   document.getElementById('liveTrackBtn').classList.remove('tracking');
   document.getElementById('liveBadge').style.display = 'none';
+  { const hud = document.getElementById('liveHud'); if (hud) hud.hidden = true; }
   document.getElementById('liveStatus').textContent = '追跡を停止しました。';
 }
 document.getElementById('liveTrackBtn').addEventListener('click', () => {
@@ -2645,7 +2969,7 @@ function useCurrentLocation(markerTitle, onSuccess){
   setStatusBox('statusBoxCourse', '現在地を取得しています(ブラウザの許可が必要です)...', 'info');
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      const latlng = {lat: pos.coords.latitude, lng: pos.coords.longitude};
+      const latlng = {lat: pos.coords.latitude, lng: pos.coords.longitude, name: '現在地'};
       // 検索バイアスを現在地に更新
       rememberSearchBias(latlng.lat, latlng.lng);
       onSuccess(latlng, markerTitle);
@@ -3885,6 +4209,30 @@ function renderHistory(){
   fillSumDisplay('Year', sumRecords(yearRecords));
   fillSumDisplay('All', sumRecords(all));
 
+  // 今週(月曜始まり)の7日分の棒グラフ
+  const spark = document.getElementById('histWeekSpark');
+  if (spark){
+    const perDay = [0,0,0,0,0,0,0];
+    weekRecords.forEach(r => {
+      const idx = Math.floor((new Date(r.date + 'T00:00:00') - weekStart) / 86400000);
+      if (idx >= 0 && idx < 7) perDay[idx] += (r.distanceKm || 0);
+    });
+    const max = Math.max(...perDay, 0.001);
+    spark.innerHTML = '';
+    perDay.forEach(v => {
+      const bar = document.createElement('i');
+      if (v > 0) bar.className = 'on';
+      bar.style.height = (v > 0 ? Math.max(12, Math.round(v / max * 100)) : 8) + '%';
+      spark.appendChild(bar);
+    });
+  }
+  const favCount = document.getElementById('favCountLabel');
+  if (favCount){
+    let n = 0;
+    try { n = loadFavorites().length; } catch(e){}
+    favCount.textContent = n + '件 · そのまま呼び出せます';
+  }
+
   const list = document.getElementById('histList');
   list.innerHTML = '';
   if (all.length === 0){
@@ -4032,7 +4380,8 @@ function renderCalendar(){
     const hasRecord = !!map[dateStr];
 
     const cell = document.createElement('div');
-    cell.className = 'cal-cell has-record' + (dateStr === todayStr ? ' today' : '');
+    const lv = !hasRecord ? '' : (rec.distanceKm >= 5 ? ' walked l3' : rec.distanceKm >= 3 ? ' walked l2' : ' walked');
+    cell.className = 'cal-cell has-record' + lv + (dateStr === todayStr ? ' today' : '');
     cell.innerHTML =
       '<div class="cal-ring">' +
         '<div class="cal-ring-inner">' + day +
@@ -4227,9 +4576,9 @@ function renderFavorites(){
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
-    delBtn.className = 'ghost';
-    delBtn.textContent = '削除';
-    delBtn.style.cssText = 'margin:-6px 0 8px; font-size:11px;';
+    delBtn.className = 'v2-fav-del';
+    delBtn.setAttribute('aria-label', '「' + fav.name + '」を削除');
+    delBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c8324c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
     delBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       if (confirm('「' + fav.name + '」を削除します。よろしいですか?')){
@@ -4239,8 +4588,10 @@ function renderFavorites(){
       }
     });
 
-    box.appendChild(item);
-    box.appendChild(delBtn);
+    const row = document.createElement('div');
+    row.className = 'v2-fav-row';
+    row.append(item, delBtn);
+    box.appendChild(row);
   });
 }
 
