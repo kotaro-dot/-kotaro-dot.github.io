@@ -1614,8 +1614,22 @@ function splitByScript(q){
   for (const c of q){ const t = cls(c); if (prev && t !== prev) out += ' '; out += c; prev = t; }
   return out;
 }
-async function splitWords(q){
-  if (/\s/.test(q) || [...q].length < 3) return null;
+// よく使われる略称 → 正式名称(Yahoo!が自分で対応していないものだけ)
+const SEARCH_ALIASES = { 'ファミマ': 'ファミリーマート', 'ミスド': 'ミスタードーナツ', 'セブイレ': 'セブン-イレブン', 'マクド': 'マクドナルド', 'ロイホ': 'ロイヤルホスト', 'ドンキ': 'ドン・キホーテ', 'スシロ': 'スシロー' };
+function applyAliases(q){
+  let out = q;
+  for (const [k, v] of Object.entries(SEARCH_ALIASES)){ if (out.includes(k) && !out.includes(v)) out = out.split(k).join(v); }
+  return out;
+}
+// 「池袋駅」「早稲田駅前」を「池袋」「早稲田」として扱う(場所の目印としての駅など)
+const searchCore = w => w.replace(/(駅前|駅|前|周辺|付近|近く)$/, '') || w;
+const toKatakana = s => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+
+// 日本語を単語に分け、「の」などの助詞を除いた区切り版と、読み(カタカナ)版を作る
+//  例: 池袋のスタバ → 「池袋 スタバ」 / ジュンク洞 → 読み「ジュンクドウ」 / すたば → 「スタバ」
+async function analyzeQuery(q){
+  const out = { spaced: null, reading: null, chunks: null };
+  if ([...q].length < 2) return out;
   try {
     const res = await withTimeout(fetch('https://jlp.yahooapis.jp/MAService/V2/parse?appid=' + encodeURIComponent(YAHOO_CLIENT_ID), {
       method: 'POST',
@@ -1623,11 +1637,24 @@ async function splitWords(q){
       body: JSON.stringify({ id: '1', jsonrpc: '2.0', method: 'jlp.maservice.parse', params: { q } })
     }), 3000);
     const data = await res.json();
-    const words = ((data.result || {}).tokens || []).map(t => t[0]).filter(w => w && w.trim());
-    if (words.length >= 2) return words.join(' ');
+    const tokens = ((data.result || {}).tokens || []).filter(t => t[0] && t[0].trim());
+    const words = tokens.filter(t => !/^(助詞|助動詞|特殊|記号)/.test(t[3] || '')).map(t => t[0]);
+    if (words.length >= 2) out.spaced = words.join(' ');
+    // 助詞で区切ったまとまり(例: 新宿の紀伊國屋 → [新宿, 紀伊國屋])
+    const chunks = []; let cur = '';
+    tokens.forEach(t => { if (/^(助詞|特殊|記号)/.test(t[3] || '')){ if (cur) chunks.push(cur); cur = ''; } else cur += t[0]; });
+    if (cur) chunks.push(cur);
+    if (chunks.length >= 2) out.chunks = chunks;
+    else if (words.length === 1 && words[0] !== q.replace(/\s/g, '')) out.spaced = words[0];
+    if (/[ぁ-ゖ一-鿿]/.test(q)){
+      const reading = toKatakana(tokens.filter(t => !/^(助詞|助動詞|特殊|記号)/.test(t[3] || '')).map(t => t[1] || t[0]).join(''));
+      if (reading && reading !== q) out.reading = reading;
+    }
+    return out;
   } catch(e){}
-  const s = splitByScript(q);
-  return s !== q ? s : null;
+  if (!/\s/.test(q)){ const s = splitByScript(q); if (s !== q) out.spaced = s; }
+  if (/^[ぁ-ゖー]+$/.test(q)) out.reading = toKatakana(q);
+  return out;
 }
 
 async function geocodeYahoo(query){
@@ -1637,12 +1664,42 @@ async function geocodeYahoo(query){
   // 近く(半径20km・近い順)と全国の2通りで探す
   const near = q => make(q) + '&lat=' + searchBiasLat.toFixed(6) + '&lon=' + searchBiasLon.toFixed(6) + '&dist=20&sort=dist';
   const wide = q => make(q) + '&sort=score';
-  const run = q => Promise.allSettled([jsonp(near(q), 6000), jsonp(wide(q), 6000)]);
-  // 入力そのままと、単語で区切ったものの両方で探す
-  const [orig, spaced] = await Promise.all([run(query), splitWords(query).then(sq => sq ? run(sq) : [])]);
-  const feats = [];
-  [...orig, ...spaced].forEach(r => { if (r.status === 'fulfilled' && r.value && r.value.Feature) feats.push(...r.value.Feature); });
-  return feats.map(f => parseYahooFeature(f, query)).filter(Boolean);
+  const run = async q => {
+    const rs = await Promise.allSettled([jsonp(near(q), 6000), jsonp(wide(q), 6000)]);
+    const feats = [];
+    rs.forEach(r => { if (r.status === 'fulfilled' && r.value && r.value.Feature) feats.push(...r.value.Feature); });
+    return feats;
+  };
+  const q0 = applyAliases(query.trim());
+  // 入力そのまま・読み・単語区切り の順に信頼度が高い
+  const analysis = analyzeQuery(q0);
+  const [fOrig, a] = await Promise.all([run(q0), analysis]);
+  const variants = [];
+  if (a.reading && a.reading !== q0) variants.push(['reading', a.reading]);
+  // 助詞で区切ったまとまり版(例: 池袋駅のマック → 「池袋 マック」)
+  const chunkQ = a.chunks ? a.chunks.map(searchCore).join(' ') : null;
+  if (chunkQ && chunkQ !== q0) variants.push(['chunks', chunkQ]);
+  if (a.spaced && a.spaced !== q0 && a.spaced !== a.reading && a.spaced !== chunkQ) variants.push(['spaced', a.spaced]);
+  const fMore = await Promise.all(variants.map(([, q]) => run(q)));
+  const tagged = [...fOrig.map(f => [f, 0])];
+  variants.forEach(([kind], i) => fMore[i].forEach(f => tagged.push([f, kind === 'reading' ? 0 : kind === 'chunks' ? -5 : -15])));
+
+  // それでも見つからないとき:「池袋駅のマック」→「マック」で探して、名前か住所に「池袋」を含むものだけ残す
+  if (tagged.length === 0 && (a.chunks || a.spaced)){
+    const words = (a.chunks || a.spaced.split(' ')).filter(w => [...w].length >= 2);
+
+    if (words.length >= 2){
+      const per = await Promise.all(words.map(w => run(applyAliases(w))));
+      per.forEach((feats, i) => {
+        const others = words.filter((_, j) => j !== i);
+        feats.forEach(f => {
+          const text = (f.Name || '') + ' ' + ((f.Property || {}).Address || '');
+          if (others.every(w => text.includes(searchCore(w)))) tagged.push([f, -10]);
+        });
+      });
+    }
+  }
+  return tagged.map(([f, adj]) => { const r = parseYahooFeature(f, q0); if (r) r._score += adj; return r; }).filter(Boolean);
 }
 
 // ② Photon(OpenStreetMapベース): 入力ミス・途中までの入力に強く、現在地の近くを優先できる
@@ -1729,6 +1786,13 @@ async function geocodeSearch(query){
   const all = [...yahooResults, ...nominatimDetailResults, ...photonResults, ...gsiResults, ...nominatimResults];
   // 「〜駅」「〜公園」で探したときは、駅・公園の候補を優先
   const wantCat = /駅$/.test(query.trim()) ? '駅' : /公園$/.test(query.trim()) ? '公園' : '';
+  // 入力した言葉がそのまま名前に入っている候補があれば、入っていない候補は下げる
+  // (例:「新宿駅」で「高田馬場駅（新宿区）」が上に来ないように)
+  const baseNameOf = s => (s || '').split('（')[0].replace(/[\s　]/g, '').toLowerCase();
+  const qn = applyAliases(query).replace(/[\s　]/g, '').toLowerCase();
+  if (qn.length >= 2 && all.some(r => baseNameOf(r.display_name).includes(qn))){
+    all.forEach(r => { if (!baseNameOf(r.display_name).includes(qn)) r._score = (r._score || 0) - 40; });
+  }
   all.forEach(r => {
     if (wantCat && r.category === wantCat) r._score = (r._score || 0) + 30;
     const d = computeDistanceMeters(searchBiasLat, searchBiasLon, r.lat, r.lon);
