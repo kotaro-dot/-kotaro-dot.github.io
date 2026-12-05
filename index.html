@@ -1606,15 +1606,42 @@ function parseYahooFeature(f, query){
   } catch(e){ return null; }
 }
 
+// 「池袋ジュンク堂」→「池袋 ジュンク 堂」のように単語で区切る
+// (Yahoo!はスペースなしだと店名に同じ並びの文字がないと見つけられないため)
+function splitByScript(q){
+  const cls = c => /[一-鿿々〆ヶ]/.test(c) ? 'k' : /[゠-ヿー]/.test(c) ? 'K' : /[぀-ゟ]/.test(c) ? 'h' : 'o';
+  let out = '', prev = '';
+  for (const c of q){ const t = cls(c); if (prev && t !== prev) out += ' '; out += c; prev = t; }
+  return out;
+}
+async function splitWords(q){
+  if (/\s/.test(q) || [...q].length < 3) return null;
+  try {
+    const res = await withTimeout(fetch('https://jlp.yahooapis.jp/MAService/V2/parse?appid=' + encodeURIComponent(YAHOO_CLIENT_ID), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ id: '1', jsonrpc: '2.0', method: 'jlp.maservice.parse', params: { q } })
+    }), 3000);
+    const data = await res.json();
+    const words = ((data.result || {}).tokens || []).map(t => t[0]).filter(w => w && w.trim());
+    if (words.length >= 2) return words.join(' ');
+  } catch(e){}
+  const s = splitByScript(q);
+  return s !== q ? s : null;
+}
+
 async function geocodeYahoo(query){
   if (!YAHOO_CLIENT_ID) return [];
-  const base = 'https://map.yahooapis.jp/search/local/V1/localSearch?appid=' + encodeURIComponent(YAHOO_CLIENT_ID)
-    + '&output=json&results=10&detail=standard&query=' + encodeURIComponent(query);
-  // 近く(半径20km)と全国の2通りで探す
-  const near = base + '&lat=' + searchBiasLat.toFixed(6) + '&lon=' + searchBiasLon.toFixed(6) + '&dist=20&sort=dist';  // 近い順
-  const [a, b] = await Promise.allSettled([jsonp(near, 6000), jsonp(base + '&sort=score', 6000)]);
+  const make = q => 'https://map.yahooapis.jp/search/local/V1/localSearch?appid=' + encodeURIComponent(YAHOO_CLIENT_ID)
+    + '&output=json&results=10&detail=standard&query=' + encodeURIComponent(q);
+  // 近く(半径20km・近い順)と全国の2通りで探す
+  const near = q => make(q) + '&lat=' + searchBiasLat.toFixed(6) + '&lon=' + searchBiasLon.toFixed(6) + '&dist=20&sort=dist';
+  const wide = q => make(q) + '&sort=score';
+  const run = q => Promise.allSettled([jsonp(near(q), 6000), jsonp(wide(q), 6000)]);
+  // 入力そのままと、単語で区切ったものの両方で探す
+  const [orig, spaced] = await Promise.all([run(query), splitWords(query).then(sq => sq ? run(sq) : [])]);
   const feats = [];
-  [a, b].forEach(r => { if (r.status === 'fulfilled' && r.value && r.value.Feature) feats.push(...r.value.Feature); });
+  [...orig, ...spaced].forEach(r => { if (r.status === 'fulfilled' && r.value && r.value.Feature) feats.push(...r.value.Feature); });
   return feats.map(f => parseYahooFeature(f, query)).filter(Boolean);
 }
 
@@ -1685,7 +1712,7 @@ async function geocodeSearch(query){
   await refreshSearchBias();
   // Yahoo!ローカルサーチ + GSI(住所) + Photon + Nominatim詳細 + Nominatim標準 を並行実行
   const [yahooRes, gsiRes, photonRes, nominatimDetailRes, nominatimRes] = await Promise.allSettled([
-    withTimeout(geocodeYahoo(query), 7000),
+    withTimeout(geocodeYahoo(query), 9000),
     withTimeout(geocodeGSI(query), 4000),
     withTimeout(geocodePhoton(query), 5000),
     withTimeout(geocodeNominatimDetailed(query), 6000),
