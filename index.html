@@ -1444,8 +1444,10 @@ function calcSearchScore(name, query){
   if (!name) return 0;
   const n = name.toLowerCase(), q = query.toLowerCase();
   if (n === q) return 100;
-  if (n.startsWith(q)) return 80;
-  if (n.includes(q)) return 60;
+  // 余分な文字が多いほど少し減点(「高田馬場駅前○○クリニック」より「高田馬場駅」を上に)
+  const extra = Math.min(20, n.length - q.length);
+  if (n.startsWith(q)) return 80 - extra;
+  if (n.includes(q)) return 60 - Math.floor(extra / 2);
   const chars = [...q];
   const matched = chars.filter(c => n.includes(c)).length;
   return Math.round((matched / chars.length) * 40);
@@ -1587,18 +1589,19 @@ function parseYahooFeature(f, query){
     if (!isFinite(lat) || !isFinite(lon)) return null;
     const prop = f.Property || {};
     const addr = (prop.Address || '').replace(/^(東京都|北海道|(京都|大阪)府|.{2,3}県)/, '');
-    const genre = ((prop.Genre || [])[0] || {}).Name || '';
-    let cat = '店舗';
+    const genre = (prop.Genre || []).map(g => g.Name || '').join(' ');
+    let cat = '施設';
     if (/駅/.test(genre) || /駅$/.test(f.Name)) cat = '駅';
-    else if (/大学|学校/.test(genre)) cat = '学校';
-    else if (/公園/.test(genre)) cat = '公園';
-    else if (/病院|役所|図書館|郵便|銀行|施設|神社|寺/.test(genre)) cat = '施設';
+    else if (/大学|学校|短期大学|専門学校/.test(genre)) cat = '学校';
+    else if (/公園|庭園/.test(genre) || /公園$/.test(f.Name)) cat = '公園';
+    else if (/コンビニ|スーパー|カフェ|喫茶|飲食|レストラン|ショップ|店|ストア|ドラッグ|ベーカリー|ラーメン|居酒屋|ファストフード/.test(genre)) cat = '店舗';
     return {
       lat, lon,
       display_name: f.Name + (addr ? '（' + addr + '）' : ''),
       category: cat,
       _src: 'yahoo',
-      _score: calcSearchScore(f.Name, query) + 25
+      // Yahoo!が返した候補は関連があるので最低60点(「マック」→マクドナルド など)
+      _score: Math.max(60, calcSearchScore(f.Name, query)) + 40
     };
   } catch(e){ return null; }
 }
@@ -1606,9 +1609,9 @@ function parseYahooFeature(f, query){
 async function geocodeYahoo(query){
   if (!YAHOO_CLIENT_ID) return [];
   const base = 'https://map.yahooapis.jp/search/local/V1/localSearch?appid=' + encodeURIComponent(YAHOO_CLIENT_ID)
-    + '&output=json&results=10&detail=simple&query=' + encodeURIComponent(query);
+    + '&output=json&results=10&detail=standard&query=' + encodeURIComponent(query);
   // 近く(半径20km)と全国の2通りで探す
-  const near = base + '&lat=' + searchBiasLat.toFixed(6) + '&lon=' + searchBiasLon.toFixed(6) + '&dist=20&sort=score';
+  const near = base + '&lat=' + searchBiasLat.toFixed(6) + '&lon=' + searchBiasLon.toFixed(6) + '&dist=20&sort=dist';  // 近い順
   const [a, b] = await Promise.allSettled([jsonp(near, 6000), jsonp(base + '&sort=score', 6000)]);
   const feats = [];
   [a, b].forEach(r => { if (r.status === 'fulfilled' && r.value && r.value.Feature) feats.push(...r.value.Feature); });
@@ -1697,9 +1700,12 @@ async function geocodeSearch(query){
 
   // 現在地に近いほど加点(同じ名前のお店が複数あっても近い方が上に来る)
   const all = [...yahooResults, ...nominatimDetailResults, ...photonResults, ...gsiResults, ...nominatimResults];
+  // 「〜駅」「〜公園」で探したときは、駅・公園の候補を優先
+  const wantCat = /駅$/.test(query.trim()) ? '駅' : /公園$/.test(query.trim()) ? '公園' : '';
   all.forEach(r => {
+    if (wantCat && r.category === wantCat) r._score = (r._score || 0) + 30;
     const d = computeDistanceMeters(searchBiasLat, searchBiasLon, r.lat, r.lon);
-    r._score = (r._score || 0) + (d < 2000 ? 30 : d < 5000 ? 22 : d < 15000 ? 12 : d < 50000 ? 4 : 0);
+    r._score = (r._score || 0) + (d < 500 ? 40 : d < 1000 ? 35 : d < 2000 ? 30 : d < 5000 ? 20 : d < 15000 ? 10 : d < 50000 ? 4 : 0);
   });
   const combined = all;
 
