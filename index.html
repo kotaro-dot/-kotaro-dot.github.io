@@ -1682,7 +1682,15 @@ async function geocodeYahoo(query){
   if (a.spaced && a.spaced !== q0 && a.spaced !== a.reading && a.spaced !== chunkQ) variants.push(['spaced', a.spaced]);
   const fMore = await Promise.all(variants.map(([, q]) => run(q)));
   const tagged = [...fOrig.map(f => [f, 0])];
-  variants.forEach(([kind], i) => fMore[i].forEach(f => tagged.push([f, kind === 'reading' ? 0 : kind === 'chunks' ? -5 : -15])));
+  variants.forEach(([kind, vq], i) => {
+    // 単語区切り版は関係ないものが混ざりやすい(例: 東京 タワー → 新宿ガーデンタワー)ので、
+    // 2文字以上の単語がすべて店名に入っているものだけ使う
+    const mustHave = kind === 'spaced' ? vq.split(' ').filter(w => [...w].length >= 2) : null;
+    fMore[i].forEach(f => {
+      if (mustHave && (mustHave.length === 0 || !mustHave.every(w => (f.Name || '').includes(w)))) return;
+      tagged.push([f, kind === 'reading' ? 0 : kind === 'chunks' ? -5 : -15]);
+    });
+  });
 
   // それでも見つからないとき:「池袋駅のマック」→「マック」で探して、名前か住所に「池袋」を含むものだけ残す
   if (tagged.length === 0 && (a.chunks || a.spaced)){
@@ -1799,7 +1807,62 @@ async function geocodeSearch(query){
     const d = computeDistanceMeters(searchBiasLat, searchBiasLon, r.lat, r.lon);
     r._score = (r._score || 0) + (d < 500 ? 40 : d < 1000 ? 35 : d < 2000 ? 30 : d < 5000 ? 20 : d < 15000 ? 10 : d < 50000 ? 4 : 0);
   });
-  const combined = all;
+  // ===== 明らかに関係ない候補を取り除く =====
+  const qText = applyAliases(query.trim());
+  const qNoSpace = qText.replace(/[\s　]/g, '');
+  const looksLikeAddress = /[0-9０-９]|丁目|番地|[都道府県市区町村]$|[市区町村]./.test(qText);
+  // 「池袋のスタバ」→[池袋, スタバ]、「池袋ジュンク堂」→[池袋, ジュンク堂] のような言葉のまとまり
+  const qWords = qText.split(/[\s　]+|の/).flatMap(w => {
+    const parts = splitByScript(w).split(' ');
+    // カタカナ+漢字1文字(ジュンク堂)はつなげたまま
+    const merged = [];
+    parts.forEach(x => { if ([...x].length === 1 && merged.length) merged[merged.length - 1] += x; else merged.push(x); });
+    return merged;
+  }).map(searchCore).filter(w => [...w].length >= 2);
+  const hasPOI = all.some(r => r._src === 'yahoo');
+  const isRelevant = r => {
+    if (r._src === 'yahoo') return true;               // Yahoo!が名前で一致させた候補は残す
+    const name = (r.display_name || '').split('（')[0].replace(/[\s　]/g, '');
+    if (looksLikeAddress && r.category === '住所') return true;
+    // 「鎌倉」「池袋」のように地名そのものを探しているときの住所候補は残す
+    const placeName = name.replace(/^(東京都|北海道|(京都|大阪)府|.{2,3}県)/, '').replace(/^.+?[市郡区](?=.)/, '');
+    if (r.category === '住所' && (placeName === qNoSpace || new RegExp('^' + qNoSpace.replace(/[.*+?^${}()|[\]\\]/g, '') + '[市区町村]?$').test(placeName))){ r._score = (r._score || 0) + 50; return true; }
+    if (r.category === '住所' && hasPOI) return false;   // お店を探しているときの「東京都豊島区池袋」などは出さない
+    if (name.includes(qNoSpace)) return true;
+    return qWords.length > 0 && qWords.every(w => name.includes(w));
+  };
+  let kept = all.filter(isRelevant);
+  if (kept.length === 0) kept = all;  // 全部消えてしまうときは元のまま
+  // 近く(20km以内)に候補があるときは、30kmより遠い候補は名前がほぼ一致するものだけ残す
+  // (横浜の「池袋」などを消しつつ、「鎌倉駅」のような遠くの目的地は残す)
+  const distOf = r => computeDistanceMeters(searchBiasLat, searchBiasLon, r.lat, r.lon);
+  if (kept.some(r => distOf(r) < 20000)){
+    kept = kept.filter(r => {
+      if (distOf(r) < 30000) return true;
+      const base = (r.display_name || '').split('（')[0].replace(/[\s　]/g, '');
+      return base === qNoSpace || base.endsWith(qNoSpace) && r.category === '住所';
+    });
+  }
+  // 近く(3km以内)に4件以上あるときは、10kmより遠い候補は名前が完全に同じものだけ残す
+  // (「ローソン」で川崎や世田谷の店まで並ばないように)
+  if (kept.filter(r => distOf(r) < 3000).length >= 4){
+    kept = kept.filter(r => distOf(r) < 10000 || (r.display_name || '').split('（')[0].replace(/[\s　]/g, '') === qNoSpace);
+  }
+  // カタカナの言葉の途中に入っているだけの候補は下げる(「スタバ」で「パスタバール」など)
+  const kanaQ = toKatakana(qNoSpace);
+  if (/^[\u30A0-\u30FFー]{2,}$/.test(kanaQ)){
+    kept.forEach(r => {
+      const name = (r.display_name || '').split('（')[0];
+      const i = name.indexOf(kanaQ);
+      if (i > 0 && /[\u30A0-\u30FF]/.test(name[i - 1])) r._score = (r._score || 0) - 40;
+    });
+  }
+  // 1番目の候補より大きく点数が低いもの(関係の薄いもの)は出さない
+  if (kept.length){
+    const top = Math.max(...kept.map(r => r._score || 0));
+    kept = kept.filter(r => (r._score || 0) >= top - 70);
+  }
+  const combined = kept;
 
   // 点数の高い順に並べてから、同じ場所の重複を除去
   // (150m以内で名前が似ているもの、または20m以内のもの)
