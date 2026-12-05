@@ -1559,29 +1559,165 @@ function withTimeout(promise, ms){
   ]);
 }
 
+// ① Yahoo!ローカルサーチ(お店・施設に強い。電話帳データを含む)
+// Client IDが空のときは使わない
+const YAHOO_CLIENT_ID = 'dmVyPTIwMjUwNyZpZD1PeXZIcDRFb2pGJmhhc2g9WkRneU56TmpaVFk0TURabU0yWmhPQQ';
+
+function jsonp(url, ms){
+  return new Promise((resolve, reject) => {
+    const cb = '__yolp_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+    const script = document.createElement('script');
+    let timer = null;
+    const cleanup = () => {
+      clearTimeout(timer);
+      try { delete window[cb]; } catch(e){ window[cb] = undefined; }
+      script.remove();
+    };
+    window[cb] = (data) => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error('jsonp error')); };
+    timer = setTimeout(() => { window[cb] = () => {}; script.remove(); reject(new Error('timeout')); }, ms || 6000);
+    script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+    document.head.appendChild(script);
+  });
+}
+
+function parseYahooFeature(f, query){
+  try {
+    const [lon, lat] = String(f.Geometry.Coordinates).split(',').map(Number);
+    if (!isFinite(lat) || !isFinite(lon)) return null;
+    const prop = f.Property || {};
+    const addr = (prop.Address || '').replace(/^(東京都|北海道|(京都|大阪)府|.{2,3}県)/, '');
+    const genre = ((prop.Genre || [])[0] || {}).Name || '';
+    let cat = '店舗';
+    if (/駅/.test(genre) || /駅$/.test(f.Name)) cat = '駅';
+    else if (/大学|学校/.test(genre)) cat = '学校';
+    else if (/公園/.test(genre)) cat = '公園';
+    else if (/病院|役所|図書館|郵便|銀行|施設|神社|寺/.test(genre)) cat = '施設';
+    return {
+      lat, lon,
+      display_name: f.Name + (addr ? '（' + addr + '）' : ''),
+      category: cat,
+      _src: 'yahoo',
+      _score: calcSearchScore(f.Name, query) + 25
+    };
+  } catch(e){ return null; }
+}
+
+async function geocodeYahoo(query){
+  if (!YAHOO_CLIENT_ID) return [];
+  const base = 'https://map.yahooapis.jp/search/local/V1/localSearch?appid=' + encodeURIComponent(YAHOO_CLIENT_ID)
+    + '&output=json&results=10&detail=simple&query=' + encodeURIComponent(query);
+  // 近く(半径20km)と全国の2通りで探す
+  const near = base + '&lat=' + searchBiasLat.toFixed(6) + '&lon=' + searchBiasLon.toFixed(6) + '&dist=20&sort=score';
+  const [a, b] = await Promise.allSettled([jsonp(near, 6000), jsonp(base + '&sort=score', 6000)]);
+  const feats = [];
+  [a, b].forEach(r => { if (r.status === 'fulfilled' && r.value && r.value.Feature) feats.push(...r.value.Feature); });
+  return feats.map(f => parseYahooFeature(f, query)).filter(Boolean);
+}
+
+// ② Photon(OpenStreetMapベース): 入力ミス・途中までの入力に強く、現在地の近くを優先できる
+async function geocodePhoton(query){
+  try {
+    const url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(query)
+      + '&lat=' + searchBiasLat.toFixed(5) + '&lon=' + searchBiasLon.toFixed(5)
+      + '&zoom=12&location_bias_scale=0.2&limit=8'
+      + '&bbox=122,24,154,46'; // 日本の範囲
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.features || []).map(f => {
+      const p = f.properties || {};
+      const name = p.name || [p.street, p.housenumber].filter(Boolean).join(' ') || '';
+      if (!name) return null;
+      const sub = [p.city || p.county, p.district || p.locality].filter(Boolean).filter(s => s !== name).slice(0,2).join(' ');
+      const k = p.osm_key || '', v = p.osm_value || '';
+      let cat = '場所';
+      if (k === 'railway' || v === 'station' || v === 'halt') cat = '駅';
+      else if (['university','school','college'].includes(v)) cat = '学校';
+      else if (v === 'park' || k === 'leisure') cat = '公園';
+      else if (k === 'shop') cat = '店舗';
+      else if (k === 'amenity' || k === 'tourism' || k === 'building') cat = '施設';
+      else if (k === 'place' || k === 'highway') cat = '住所';
+      return {
+        lat: f.geometry.coordinates[1],
+        lon: f.geometry.coordinates[0],
+        display_name: name + (sub ? '（' + sub + '）' : ''),
+        category: cat,
+        _score: calcSearchScore(name, query) + 10
+      };
+    }).filter(Boolean);
+  } catch(e){ return []; }
+}
+
+// 検索の基準地点: 最後にわかっている現在地を使う(なければ前回保存した位置)
+const SEARCH_BIAS_KEY = 'walkSearchBias_v1';
+function rememberSearchBias(lat, lon){
+  searchBiasLat = lat; searchBiasLon = lon;
+  try { localStorage.setItem(SEARCH_BIAS_KEY, JSON.stringify({lat, lon})); } catch(e){}
+}
+(function loadSearchBias(){
+  try {
+    const s = JSON.parse(localStorage.getItem(SEARCH_BIAS_KEY) || 'null');
+    if (s && isFinite(s.lat) && isFinite(s.lon)){ searchBiasLat = s.lat; searchBiasLon = s.lon; }
+  } catch(e){}
+})();
+function refreshSearchBias(){
+  // 位置情報が使えれば最大3秒だけ待って更新(10分以内の位置なら再利用)
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve();
+    let done = false;
+    const finish = () => { if (!done){ done = true; resolve(); } };
+    setTimeout(finish, 3000);
+    try {
+      navigator.geolocation.getCurrentPosition(
+        pos => { rememberSearchBias(pos.coords.latitude, pos.coords.longitude); finish(); },
+        finish,
+        { maximumAge: 10 * 60 * 1000, timeout: 3000, enableHighAccuracy: false }
+      );
+    } catch(e){ finish(); }
+  });
+}
+
 async function geocodeSearch(query){
-  // GSI(住所) + Nominatim詳細 + Nominatim標準 を並行実行
-  const [gsiRes, nominatimDetailRes, nominatimRes] = await Promise.allSettled([
+  await refreshSearchBias();
+  // Yahoo!ローカルサーチ + GSI(住所) + Photon + Nominatim詳細 + Nominatim標準 を並行実行
+  const [yahooRes, gsiRes, photonRes, nominatimDetailRes, nominatimRes] = await Promise.allSettled([
+    withTimeout(geocodeYahoo(query), 7000),
     withTimeout(geocodeGSI(query), 4000),
+    withTimeout(geocodePhoton(query), 5000),
     withTimeout(geocodeNominatimDetailed(query), 6000),
     withTimeout(geocodeNominatim(query), 5000)
   ]);
 
+  const yahooResults      = yahooRes.status           === 'fulfilled' ? yahooRes.value           : [];
   const gsiResults        = gsiRes.status             === 'fulfilled' ? gsiRes.value             : [];
+  const photonResults     = photonRes.status          === 'fulfilled' ? photonRes.value          : [];
   const nominatimDetailResults = nominatimDetailRes.status === 'fulfilled' ? nominatimDetailRes.value : [];
   const nominatimResults  = nominatimRes.status        === 'fulfilled' ? nominatimRes.value        : [];
 
-  // Nominatim詳細を優先、次にGSI住所、最後にNominatim標準
-  const combined = [...nominatimDetailResults, ...gsiResults, ...nominatimResults];
+  // 現在地に近いほど加点(同じ名前のお店が複数あっても近い方が上に来る)
+  const all = [...yahooResults, ...nominatimDetailResults, ...photonResults, ...gsiResults, ...nominatimResults];
+  all.forEach(r => {
+    const d = computeDistanceMeters(searchBiasLat, searchBiasLon, r.lat, r.lon);
+    r._score = (r._score || 0) + (d < 2000 ? 30 : d < 5000 ? 22 : d < 15000 ? 12 : d < 50000 ? 4 : 0);
+  });
+  const combined = all;
 
-  // 150m以内の重複を除去
+  // 点数の高い順に並べてから、同じ場所の重複を除去
+  // (150m以内で名前が似ているもの、または20m以内のもの)
+  combined.sort((a, b) => (b._score||0) - (a._score||0));
+  const baseName = s => (s || '').split('（')[0].replace(/\s/g, '');
   const deduped = [];
   for (const r of combined){
-    const isDup = deduped.some(d => computeDistanceMeters(r.lat, r.lon, d.lat, d.lon) < 150);
+    const isDup = deduped.some(d => {
+      const dist = computeDistanceMeters(r.lat, r.lon, d.lat, d.lon);
+      if (dist < 20) return true;
+      if (dist >= 150) return false;
+      const a = baseName(r.display_name), b = baseName(d.display_name);
+      return a && b && (a.includes(b) || b.includes(a));
+    });
     if (!isDup) deduped.push(r);
   }
-
-  deduped.sort((a, b) => (b._score||0) - (a._score||0));
   if (deduped.length === 0) throw new Error('候補が見つかりませんでした。別のキーワードで試してください。');
   return deduped.slice(0, 8);
 }
@@ -1607,6 +1743,12 @@ function renderResults(containerId, results, onPick){
     item.addEventListener('click', () => onPick(r));
     box.appendChild(item);
   });
+  if (results.some(r => r._src === 'yahoo')){
+    const credit = document.createElement('div');
+    credit.style.cssText = 'font-size:10px;opacity:.6;text-align:right;margin-top:4px;';
+    credit.innerHTML = '<a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener" style="color:inherit;">Web Services by Yahoo! JAPAN</a>';
+    box.appendChild(credit);
+  }
 }
 
 async function runSearch(inputId, btnId, resultsId, onPick){
@@ -2344,8 +2486,7 @@ function useCurrentLocation(markerTitle, onSuccess){
     (pos) => {
       const latlng = {lat: pos.coords.latitude, lng: pos.coords.longitude};
       // 検索バイアスを現在地に更新
-      searchBiasLat = latlng.lat;
-      searchBiasLon = latlng.lng;
+      rememberSearchBias(latlng.lat, latlng.lng);
       onSuccess(latlng, markerTitle);
       setStatusBox('statusBoxCourse', '現在地を取得しました。地図のピンの位置を確認してください。', 'ok');
     },
