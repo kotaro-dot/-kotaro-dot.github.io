@@ -1749,17 +1749,18 @@ function rememberSearchBias(lat, lon){
   } catch(e){}
 })();
 function refreshSearchBias(){
-  // 位置情報が使えれば最大3秒だけ待って更新(10分以内の位置なら再利用)
+  // 位置情報が使えれば最大0.8秒だけ待って更新(10分以内の位置なら再利用)。
+  // 間に合わなければ前回の位置で検索し、取れた位置は次回の検索に使う
   return new Promise(resolve => {
     if (!navigator.geolocation) return resolve();
     let done = false;
     const finish = () => { if (!done){ done = true; resolve(); } };
-    setTimeout(finish, 3000);
+    setTimeout(finish, 800);
     try {
       navigator.geolocation.getCurrentPosition(
         pos => { rememberSearchBias(pos.coords.latitude, pos.coords.longitude); finish(); },
         finish,
-        { maximumAge: 10 * 60 * 1000, timeout: 3000, enableHighAccuracy: false }
+        { maximumAge: 10 * 60 * 1000, timeout: 10000, enableHighAccuracy: false }
       );
     } catch(e){ finish(); }
   });
@@ -1768,21 +1769,21 @@ function refreshSearchBias(){
 async function geocodeSearch(query){
   await refreshSearchBias();
   // Yahoo!ローカルサーチ + GSI(住所) + Photon + Nominatim詳細 + Nominatim標準 を並行実行
-  const [yahooRes, gsiRes, photonRes, nominatimDetailRes, nominatimRes] = await Promise.allSettled([
-    withTimeout(geocodeYahoo(query), 9000),
+  // 5つの検索を同時に始める。Yahoo!で十分な候補(3件以上)が見つかったら、
+  // 遅い無料検索(OpenStreetMap系)は最大0.4秒だけ待って、間に合わなければ待たずに表示する
+  const pYahoo = withTimeout(geocodeYahoo(query), 9000).catch(() => []);
+  const others = [
     withTimeout(geocodeGSI(query), 4000),
     withTimeout(geocodePhoton(query), 5000),
     withTimeout(geocodeNominatimDetailed(query), 6000),
     withTimeout(geocodeNominatim(query), 5000)
-  ]);
+  ].map(p => p.catch(() => []));
+  const yahooResults = await pYahoo;
+  const otherRes = (yahooResults.length >= 3)
+    ? await Promise.all(others.map(p => withTimeout(p, 400).catch(() => [])))
+    : await Promise.all(others);
+  const [gsiResults, photonResults, nominatimDetailResults, nominatimResults] = otherRes;
 
-  const yahooResults      = yahooRes.status           === 'fulfilled' ? yahooRes.value           : [];
-  const gsiResults        = gsiRes.status             === 'fulfilled' ? gsiRes.value             : [];
-  const photonResults     = photonRes.status          === 'fulfilled' ? photonRes.value          : [];
-  const nominatimDetailResults = nominatimDetailRes.status === 'fulfilled' ? nominatimDetailRes.value : [];
-  const nominatimResults  = nominatimRes.status        === 'fulfilled' ? nominatimRes.value        : [];
-
-  // 現在地に近いほど加点(同じ名前のお店が複数あっても近い方が上に来る)
   const all = [...yahooResults, ...nominatimDetailResults, ...photonResults, ...gsiResults, ...nominatimResults];
   // 「〜駅」「〜公園」で探したときは、駅・公園の候補を優先
   const wantCat = /駅$/.test(query.trim()) ? '駅' : /公園$/.test(query.trim()) ? '公園' : '';
