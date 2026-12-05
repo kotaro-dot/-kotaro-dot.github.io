@@ -724,7 +724,7 @@ button.primary.tracking{background:var(--ink)}
 }
 
 /* ---- v2 実装時の補足 ---- */
-.compass-btn{border-radius:50%}            /* 向きに合わせて回転するので丸のまま */
+.compass-btn{border-radius:50%;top:auto;bottom:50px}  /* 位置は今までどおり右下(回転するので丸のまま) */
 .map-fullscreen-btn svg,.compass-btn svg{pointer-events:none}
 .v2-points .pt-step:first-child,.v2-points #geoTwoBlock{border-top:none;margin-top:0}
 .v2-search{margin-top:10px}
